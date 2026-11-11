@@ -37,4 +37,4 @@ jobs:
         with:
           name: release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-
+The file now contains both the build command and the artifact upload step, ending with path: build/app/outputs/flutter-apk/app-release.apk.
