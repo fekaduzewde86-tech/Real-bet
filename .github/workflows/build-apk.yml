@@ -29,7 +29,7 @@ jobs:
       - name: Ensure Android platform exists
         run: |
           if [ ! -d "android" ]; then
-            flutter create . --platforms=android
+            flutter create . --platforms=android --project-name=real_bet
           else
             echo "Android platform directory already exists."
           fi
