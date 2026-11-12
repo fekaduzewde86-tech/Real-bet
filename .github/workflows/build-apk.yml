@@ -26,11 +26,14 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Generate Android project files
+        run: flutter create . --platforms=android
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release -t lib/main.dart
+        run: flutter build apk --release
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
