@@ -22,16 +22,16 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Configure Flutter settings
-        run: flutter config --no-analytics
+      - name: Generate Web folder
+        run: flutter create --platforms=web .
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build Web Release
+      - name: Build Web
         run: flutter build web --release --base-href "/Real-bet/"
 
-      - name: Upload Pages Artifact
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
@@ -40,8 +40,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     needs: build
+    runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
