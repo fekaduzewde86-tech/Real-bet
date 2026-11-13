@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Real-Bet | Sports, AI Odds Engine, Keno & Virtuals</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #334155;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --blue: #3b82f6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 140px;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0b1120;
+      border-bottom: 1px solid var(--card-light);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .logo span { color: var(--gold); }
+    .logo-sub {
+      font-size: 10px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .wallet {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--card-light);
+    }
+    .balance {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 14px;
+    }
+    .add-funds {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    /* Container & Views */
+    .view {
+      display: none;
+      padding: 14px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .view.active { display: block; }
+
+    /* Sport Filter Pills */
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--card-light);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Match Cards */
+    .match-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--card-light);
+    }
+    .match-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .live-badge {
+      color: var(--danger);
+      font-weight: 800;
+      background: rgba(239, 68, 68, 0.15);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .value-badge {
+      color: var(--accent);
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.15);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .teams {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ai-insight {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--gold);
+      margin-bottom: 10px;
+    }
+    .odds-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .odds-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .odd-btn {
+      background: #0f172a;
+      border: 1px solid var(--card-light);
+      border-radius: 8px;
+      padding: 10px 10px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .odd-btn span:last-child {
+      color: var(--gold);
+      font-weight: 800;
+    }
+    .odd-btn.selected {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+    .odd-btn.selected span:last-child { color: #000; }
+
+    /* Bet Slip Drawer */
+    .betslip-bar {
+      position: fixed;
+      bottom: 62px;
+      left: 0;
+      right: 0;
+      z-index: 95;
+      background: var(--card);
+      border-top: 2px solid var(--accent);
+      padding: 12px 16px;
+      max-width: 680px;
+      margin: 0 auto;
+      display: none;
+      box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.7);
+    }
+    .betslip-bar.show { display: block; }
+    .slip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .slip-items {
+      max-height: 95px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slip-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.08);
+    }
+    .slip-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .stake-input {
+      width: 100px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+      background: #0f172a;
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .place-btn {
+      flex: 1;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Section Boxes (Strategy, Poisson, Keno, Crash) */
+    .section-box {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 14px;
+      border: 1px solid var(--card-light);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* Keno Styles */
+    .keno-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .keno-ball {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--card-light);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.12s;
+    }
+    .keno-ball.picked {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+    .keno-ball.drawn {
+      background: #3b82f6;
+      color: #fff;
+      border-color: #60a5fa;
+    }
+    .keno-ball.hit {
+      background: var(--accent);
+      color: #000;
+      border-color: #fff;
+      transform: scale(1.06);
+      font-weight: 900;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-gold { background: var(--gold); color: #000; }
+    .btn-secondary { background: var(--card-light); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    /* Virtual Crash Game */
+    .crash-screen {
+      background: radial-gradient(circle, #1e293b 0%, #090d16 100%);
+      height: 185px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--card-light);
+      margin: 10px 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .multiplier {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+    .multiplier.crashed { color: var(--danger); }
+    .crash-status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      font-weight: 700;
+    }
+    .crash-history {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+    .crash-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid var(--card-light);
+    }
+
+    /* Checklist & Inputs */
+    .chk-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: #0f172a;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .chk-row input {
+      margin-top: 3px;
+      transform: scale(1.2);
+      accent-color: var(--accent);
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+      background: #0f172a;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--card-light);
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 700; }
+
+    /* Bottom Navigation */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 62px;
+      background: #0b1120;
+      border-top: 1px solid var(--card-light);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-icon { font-size: 17px; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header>
+    <div class="logo">
+      REAL<span>-BET</span>
+      <span class="logo-sub" id="unitHeaderBadge">1u = 20 ETB</span>
+    </div>
+    <div class="wallet">
+      <span class="balance" id="walletDisplay">1,000.00 ETB</span>
+      <button class="add-funds" onclick="promptBankroll()" title="Set Bankroll / Add Funds">+</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: SPORTSBOOK & VALUE PICKS -->
+  <div id="view-sports" class="view active">
+    <div class="pills">
+      <button class="pill active" onclick="filterMatches('all', this)">🔥 All Matches</button>
+      <button class="pill" onclick="filterMatches('value', this)">✅ Real Bet Top Picks</button>
+      <button class="pill" onclick="filterMatches('fri', this)">📅 Tonight (Fri Nov 13)</button>
+      <button class="pill" onclick="filterMatches('weekend', this)">🏆 Sat & Sun (Nov 14–15)</button>
+    </div>
+
+    <div id="matchesContainer"></div>
+  </div>
+
+  <!-- VIEW 2: AI POISSON ENGINE, 10-POINT CHECKLIST & ROLLOVER -->
+  <div id="view-strategy" class="view">
+    <!-- Poisson Odds Engine (Ported from engine.py) -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>🧠 Poisson Fair Odds Engine (engine.py)</span>
+        <span class="value-badge">AI Model</span>
+      </div>
+      <div class="section-sub">Enter Home & Away Expected Goals (λ) to compute exact Poisson win probabilities and Fair Decimal Odds.</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Home Expected Goals (λ)</label>
+          <input type="number" id="homeLambda" value="1.75" step="0.05" min="0.1" oninput="runPoissonEngine()" />
+        </div>
+        <div class="field">
+          <label>Away Expected Goals (λ)</label>
+          <input type="number" id="awayLambda" value="1.15" step="0.05" min="0.1" oninput="runPoissonEngine()" />
+        </div>
+      </div>
+      <div id="poissonResult" style="background:#0f172a;padding:12px;border-radius:8px;border:1px solid var(--card-light);font-size:12.5px;"></div>
+    </div>
+
+    <!-- 10-Point Pre-Bet Checklist -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>📋 60-Second Pre-Bet Checklist</span>
+        <span class="value-badge" id="chkScoreBadge">0 / 10</span>
+      </div>
+      <div class="section-sub">Score any match out of 10 before locking in your ticket.</div>
+
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>1. Known League (6+ Rounds):</strong> Reliable xG & lineup data (no friendlies/rotated cups).</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>2. True Home/Away Split:</strong> Last 5 Home vs Last 5 Away form supports this pick.</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>3. Underlying xG & Shots:</strong> Chance creation backs up recent results.</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>4. Lineups Verified:</strong> Key spine (GK, CBs, playmaker, striker) confirmed fit.</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>5. Motivation & Rest:</strong> High table urgency and no heavy midweek fatigue.</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>6. Tactical Style Fit:</strong> Matchup suits market (e.g. high line vs counter = BTTS).</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>7. Protected Market:</strong> Used DNB, Over 1.5, or BTTS when 1X2 has draw risk.</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>8. Odds Value (+EV):</strong> Bookie odds beat fair probability (no 1.15 fillers).</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>9. Ticket Discipline:</strong> Single or max 2–3 legs total on ticket.</span></label>
+      <label class="chk-row"><input type="checkbox" class="rb-chk" onchange="updateChecklist()" /> <span><strong>10. Unit Staking (1–3%):</strong> Within bankroll unit limit, never chasing losses.</span></label>
+
+      <div id="chkVerdict" style="margin-top:10px;padding:11px;border-radius:8px;text-align:center;font-weight:800;font-size:13px;background:rgba(239,68,68,0.18);color:#fca5a5;">
+        RED LIGHT (0/10): Tick boxes above. Need 8+ points for full stake.
+      </div>
+    </div>
+
+    <!-- Protected 4-Day Rollover Table -->
+    <div class="section-box">
+      <div class="section-title">
+        <span>🛡️ Protected 4-Day Rollover Plan</span>
+        <span style="font-size:12px;color:var(--gold);" id="rolloverBulletText">Bullet: 100 ETB</span>
+      </div>
+      <div class="section-sub">Starts with 10% of your bankroll. Withdraws your initial stake on Day 2 so Days 3 & 4 are 100% risk-free!</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Stake</th>
+            <th>Odds</th>
+            <th>Return</th>
+            <th>Banked</th>
+            <th>Rule</th>
+          </tr>
+        </thead>
+        <tbody id="rolloverTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VIEW 3: FAST KENO -->
+  <div id="view-keno" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>🎱 Fast Keno (Pick 1 to 5 Numbers)</span>
+        <span id="kenoStatus" style="font-size:12px;color:var(--gold);">0 / 5 Picked</span>
+      </div>
+      <div class="section-sub">Select up to 5 numbers (1–40). 10 balls are drawn every round.</div>
+
+      <div class="keno-grid" id="kenoGrid"></div>
+
+      <div class="input-grid" style="margin-top:10px;">
+        <div class="field">
+          <label>Keno Stake (Max 1 Unit = 2% Rec.)</label>
+          <input type="number" id="kenoStake" value="10" min="1" />
+        </div>
+        <div class="field">
+          <label>Last Draw Result</label>
+          <input type="text" id="kenoResultBox" value="Ready to play" readonly style="color:var(--accent);" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="kenoQuickPick()">⚡ Auto Pick 5</button>
+        <button class="btn btn-secondary" onclick="kenoClear()">Clear</button>
+        <button class="btn btn-primary" onclick="playKenoDraw()">🎱 Draw Balls</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: VIRTUAL CRASH -->
+  <div id="view-virtuals" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>🚀 Virtual Crash Multiplier</span>
+        <span class="value-badge">Provably Fair Sim</span>
+      </div>
+      <div class="crash-history" id="crashHistoryBar">
+        <span class="crash-pill" style="color:var(--accent)">2.14x</span>
+        <span class="crash-pill" style="color:var(--danger)">1.18x</span>
+        <span class="crash-pill" style="color:var(--accent)">3.45x</span>
+        <span class="crash-pill" style="color:var(--accent)">1.92x</span>
+      </div>
+
+      <div class="crash-screen">
+        <div class="multiplier" id="crashMultiplier">1.00x</div>
+        <div class="crash-status" id="crashStatusText">Set your stake & Auto-Cashout target</div>
+      </div>
+
+      <div class="input-grid">
+        <div class="field">
+          <label>Bet Stake</label>
+          <input type="number" id="crashStake" value="10" min="1" />
+        </div>
+        <div class="field">
+          <label>Auto Cashout Multiplier (x)</label>
+          <input type="number" id="crashAutoTarget" value="1.80" step="0.10" min="1.10" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="crashStartBtn" onclick="startCrashRound()">🚀 Launch Round</button>
+        <button class="btn btn-gold" id="crashCashoutBtn" onclick="cashoutCrashNow()" disabled>💰 Cash Out Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 5: MY BETS & TRACKER -->
+  <div id="view-bets" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>📊 My Bet History & Tracker</span>
+        <span id="trackerSummary" style="font-size:12px;color:var(--accent);">P/L: +0.00</span>
+      </div>
+      <div class="section-sub">Tap Won (W) or Lost (L) on any pending sportsbook ticket to settle your balance automatically.</div>
+      <div id="betHistoryContainer"></div>
+    </div>
+  </div>
+
+  <!-- SLIDING BET SLIP DRAWER -->
+  <div class="betslip-bar" id="betslipDrawer">
+    <div class="slip-header">
+      <span id="slipCountTitle">Ticket (0 Selections)</span>
+      <span style="color:var(--gold);" id="slipTotalOdds">Odds: 1.00</span>
+    </div>
+    <div class="slip-items" id="slipItemsList"></div>
+    <div class="slip-controls">
+      <input type="number" class="stake-input" id="slipStakeInput" value="20" min="1" oninput="updateSlipReturn()" />
+      <button class="place-btn" id="placeBetBtn" onclick="placeSportsBet()">Place Bet (Win 0.00)</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav>
+    <button class="nav-btn active" onclick="switchView('sports', this)">
+      <span class="nav-icon">⚽</span>
+      <span>Sports</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('strategy', this)">
+      <span class="nav-icon">🧠</span>
+      <span>AI Process</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('keno', this)">
+      <span class="nav-icon">🎱</span>
+      <span>Keno</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('virtuals', this)">
+      <span class="nav-icon">🚀</span>
+      <span>Crash</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('bets', this)">
+      <span class="nav-icon">📋</span>
+      <span>My Bets</span>
+    </button>
+  </nav>
+
+  <script>
+    // --- STATE & STORAGE ---
+    let walletBalance = parseFloat(localStorage.getItem("rb_wallet")) || 1000.00;
+    let activeSlip = [];
+    let savedBets = JSON.parse(localStorage.getItem("rb_saved_bets") || "null") || [
+      {
+        id: 101,
+        title: "Ticket A: Netherlands vs Greece (BTTS - Yes)",
+        odds: 1.70,
+        stake: 30,
+        status: "Pending",
+        date: "Fri Nov 13 · 22:45 EAT"
+      },
+      {
+        id: 102,
+        title: "Ticket B: Slovakia Win + NED/GRE Over 1.5 Goals",
+        odds: 1.97,
+        stake: 20,
+        status: "Pending",
+        date: "Fri Nov 13 · 22:45 EAT"
+      }
+    ];
+
+    // Matches Database (UEFA Nations League Matchday 5 - Nov 13-15, 2026)
+    const fixtures = [
+      {
+        id: "m1",
+        day: "fri",
+        isValue: true,
+        league: "UEFA Nations League · Group A2",
+        time: "Tonight 22:45 EAT",
+        home: "Netherlands",
+        away: "Greece",
+        score: "9.0/10 Green Light",
+        insight: "Both tied top on 8 pts. BTTS landed in 4/4 Netherlands games; Van Dijk out.",
+        odds: { "1 (Home)": 1.52, "X (Draw)": 4.40, "2 (Away)": 5.80 },
+        extraOdds: { "BTTS: Yes (TOP PICK)": 1.70, "Over 1.5 Goals": 1.45 }
+      },
+      {
+        id: "m2",
+        day: "fri",
+        isValue: true,
+        league: "UEFA Nations League · Group C3",
+        time: "Tonight 22:45 EAT",
+        home: "Slovakia",
+        away: "Faroe Islands",
+        score: "9.0/10 Green Light",
+        insight: "Slovakia leads group (10 pts, WWDW) and secures promotion rhythm at home.",
+        odds: { "1 (Slovakia)": 1.36, "X (Draw)": 4.80, "2 (Faroe)": 8.50 },
+        extraOdds: { "Slovakia & Under 4.5": 1.68, "Over 1.5 Goals": 1.33 }
+      },
+      {
+        id: "m3",
+        day: "fri",
+        isValue: true,
+        league: "UEFA Nations League · Group E",
+        time: "Tonight 22:45 EAT",
+        home: "Slovenia",
+        away: "Switzerland",
+        score: "8.0/10 Green Light",
+        insight: "Switzerland is 4-0-0 (12 pts). Away DNB or Over 1.5 protects against a tactical draw.",
+        odds: { "1 (Slovenia)": 5.25, "X (Draw)": 3.45, "2 (Swiss)": 1.67 },
+        extraOdds: { "Swiss Draw No Bet": 1.30, "Over 1.5 Goals": 1.52 }
+      },
+      {
+        id: "m4",
+        day: "fri",
+        isValue: true,
+        league: "UEFA Nations League · Group L",
+        time: "Tonight 22:45 EAT",
+        home: "Bulgaria",
+        away: "Iceland",
+        score: "8.0/10 Green Light",
+        insight: "Iceland has 3 clean sheets in 4 matches (only 1 goal conceded). Tight low-scorer.",
+        odds: { "1 (Bulgaria)": 4.20, "X (Draw)": 3.45, "2 (Iceland)": 1.80 },
+        extraOdds: { "Under 2.5 Goals (VALUE)": 1.75, "Iceland DNB": 1.35 }
+      },
+      {
+        id: "m5",
+        day: "weekend",
+        isValue: true,
+        league: "UEFA Nations League · Sat Nov 14",
+        time: "Sat 22:45 EAT",
+        home: "Portugal",
+        away: "Denmark",
+        score: "9.0/10 Day 2 Anchor",
+        insight: "Portugal is 4/4 (12 pts) in Group D. Ideal Day 2 Rollover anchor.",
+        odds: { "1 (Portugal)": 1.50, "X (Draw)": 4.50, "2 (Denmark)": 5.25 },
+        extraOdds: { "Portugal & Over 1.5": 1.75, "Over 2.5 Goals": 1.72 }
+      },
+      {
+        id: "m6",
+        day: "weekend",
+        isValue: true,
+        league: "UEFA Nations League · Sat Nov 14",
+        time: "Sat 22:45 EAT",
+        home: "Austria",
+        away: "Rep. of Ireland",
+        score: "8.5/10 Day 2 Builder",
+        insight: "Unbeaten Austria (WWDD) strong at home against defensive Ireland.",
+        odds: { "1 (Austria)": 1.56, "X (Draw)": 4.00, "2 (Ireland)": 5.25 },
+        extraOdds: { "Austria 1X & Over 1.5": 1.40, "Austria DNB": 1.22 }
+      },
+      {
+        id: "m7",
+        day: "weekend",
+        isValue: true,
+        league: "UEFA Nations League · Sun Nov 15",
+        time: "Sun 22:45 EAT",
+        home: "Spain",
+        away: "England",
+        score: "9.0/10 Day 3 Pick",
+        insight: "Reverse fixture ended 3-2. Both qualified; high-scoring battle for 1st place.",
+        odds: { "1 (Spain)": 1.67, "X (Draw)": 3.80, "2 (England)": 4.75 },
+        extraOdds: { "BTTS: Yes (TOP PICK)": 1.62, "Over 2.5 Goals": 2.05 }
+      }
+    ];
+
+    let currentFilter = "all";
+
+    function updateWalletUI() {
+      localStorage.setItem("rb_wallet", walletBalance.toFixed(2));
+      document.getElementById("walletDisplay").textContent = walletBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " ETB";
+      const unit = walletBalance * 0.02;
+      document.getElementById("unitHeaderBadge").textContent = `1u = ${unit.toFixed(0)} ETB`;
+      renderRolloverTable();
+    }
+
+    function promptBankroll() {
+      const val = prompt("Enter your total Starting Bankroll / Wallet Balance:", walletBalance.toFixed(0));
+      if (val !== null && !isNaN(parseFloat(val)) && parseFloat(val) > 0) {
+        walletBalance = parseFloat(val);
+        document.getElementById("slipStakeInput").value = Math.round(walletBalance * 0.02);
+        updateWalletUI();
+        updateSlipReturn();
+      }
+    }
+
+    function switchView(viewName, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + viewName).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    // --- SPORTSBOOK & BET SLIP ---
+    function filterMatches(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderMatches();
+    }
+
+    function renderMatches() {
+      const container = document.getElementById("matchesContainer");
+      const list = fixtures.filter(m => {
+        if (currentFilter === "all") return true;
+        if (currentFilter === "value") return m.isValue;
+        return m.day === currentFilter;
+      });
+
+      container.innerHTML = list.map(m => {
+        const mainButtons = Object.entries(m.odds).map(([label, odd]) => {
+          const key = `${m.id}_${label}`;
+          const isSel = activeSlip.some(s => s.key === key);
+          return `<button class="odd-btn ${isSel ? 'selected' : ''}" onclick="toggleSelection('${m.id}', '${m.home} vs ${m.away}', '${label}', ${odd})">
+            <span>${label}</span><span>${odd.toFixed(2)}</span>
+          </button>`;
+        }).join("");
+
+        const extraButtons = Object.entries(m.extraOdds).map(([label, odd]) => {
+          const key = `${m.id}_${label}`;
+          const isSel = activeSlip.some(s => s.key === key);
+          return `<button class="odd-btn ${isSel ? 'selected' : ''}" onclick="toggleSelection('${m.id}', '${m.home} vs ${m.away}', '${label}', ${odd})">
+            <span>${label}</span><span>${odd.toFixed(2)}</span>
+          </button>`;
+        }).join("");
+
+        return `
+          <div class="match-card">
+            <div class="match-meta">
+              <span>${m.league} · ${m.time}</span>
+              <span class="value-badge">✅ ${m.score}</span>
+            </div>
+            <div class="teams">
+              <span>${m.home} vs ${m.away}</span>
+            </div>
+            <div class="ai-insight">💡 <strong>Real Bet Read:</strong> ${m.insight}</div>
+            <div class="odds-row">${mainButtons}</div>
+            <div class="odds-row-2">${extraButtons}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleSelection(matchId, matchTitle, market, odd) {
+      const key = `${matchId}_${market}`;
+      const existingIdx = activeSlip.findIndex(s => s.key === key);
+      if (existingIdx > -1) {
+        activeSlip.splice(existingIdx, 1);
+      } else {
+        // Replace any other pick from same match
+        activeSlip = activeSlip.filter(s => s.matchId !== matchId);
+        if (activeSlip.length >= 3) {
+          alert("Real Bet Process Rule: Maximum 3 legs per ticket to protect your edge!");
+          return;
+        }
+        activeSlip.push({ key, matchId, matchTitle, market, odd });
+      }
+      renderMatches();
+      updateSlipDrawer();
+    }
+
+    function updateSlipDrawer() {
+      const drawer = document.getElementById("betslipDrawer");
+      if (activeSlip.length === 0) {
+        drawer.classList.remove("show");
+        return;
+      }
+      drawer.classList.add("show");
+      const totalOdds = activeSlip.reduce((acc, s) => acc * s.odd, 1);
+      document.getElementById("slipCountTitle").textContent = `Ticket (${activeSlip.length} Selection${activeSlip.length > 1 ? 's' : ''})`;
+      document.getElementById("slipTotalOdds").textContent = `Combined Odds: ${totalOdds.toFixed(2)}`;
+      document.getElementById("slipItemsList").innerHTML = activeSlip.map(s => `
+        <div class="slip-item">
+          <span><strong>${s.matchTitle}</strong> — ${s.market}</span>
+          <span style="color:var(--gold);font-weight:700;">${s.odd.toFixed(2)}</span>
+        </div>
+      `).join("");
+      updateSlipReturn();
+    }
+
+    function updateSlipReturn() {
+      const stake = parseFloat(document.getElementById("slipStakeInput").value) || 0;
+      const totalOdds = activeSlip.reduce((acc, s) => acc * s.odd, 1);
+      const ret = stake * totalOdds;
+      document.getElementById("placeBetBtn").textContent = `Place Bet (Win ${ret.toFixed(2)})`;
+    }
+
+    function placeSportsBet() {
+      const stake = parseFloat(document.getElementById("slipStakeInput").value) || 0;
+      if (stake <= 0 || stake > walletBalance) {
+        alert("Invalid stake or insufficient wallet balance.");
+        return;
+      }
+      const totalOdds = activeSlip.reduce((acc, s) => acc * s.odd, 1);
+      const title = activeSlip.map(s => `${s.matchTitle} (${s.market})`).join(" + ");
+      walletBalance -= stake;
+      savedBets.unshift({
+        id: Date.now(),
+        title,
+        odds: parseFloat(totalOdds.toFixed(2)),
+        stake,
+        status: "Pending",
+        date: "Just Now"
+      });
+      activeSlip = [];
+      updateWalletUI();
+      renderMatches();
+      updateSlipDrawer();
+      renderBetHistory();
+      alert("Ticket locked into My Bets!");
+    }
+
+    // --- POISSON ENGINE (Direct Port of engine.py) ---
+    function factorial(n) {
+      let r = 1;
+      for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+    function poissonProb(actual, lambda) {
+      return (Math.exp(-lambda) * Math.pow(lambda, actual)) / factorial(actual);
+    }
+    function runPoissonEngine() {
+      const hL = parseFloat(document.getElementById("homeLambda").value) || 1.5;
+      const aL = parseFloat(document.getElementById("awayLambda").value) || 1.2;
+      let hw = 0, dr = 0, aw = 0, btts = 0, over25 = 0;
+
+      for (let h = 0; h <= 8; h++) {
+        for (let a = 0; a <= 8; a++) {
+          const p = poissonProb(h, hL) * poissonProb(a, aL);
+          if (h > a) hw += p;
+          else if (h === a) dr += p;
+          else aw += p;
+          if (h > 0 && a > 0) btts += p;
+          if (h + a >= 3) over25 += p;
+        }
+      }
+
+      const fairH = (1 / hw).toFixed(2);
+      const fairD = (1 / dr).toFixed(2);
+      const fairA = (1 / aw).toFixed(2);
+      const fairBTTS = (1 / btts).toFixed(2);
+      const fairO25 = (1 / over25).toFixed(2);
+
+      document.getElementById("poissonResult").innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:8px;">
+          <div><div style="color:var(--muted);font-size:11px;">Home Win</div><strong style="color:var(--accent);">${(hw*100).toFixed(1)}%</strong><br><span style="color:var(--gold);">Fair: ${fairH}</span></div>
+          <div><div style="color:var(--muted);font-size:11px;">Draw</div><strong>${(dr*100).toFixed(1)}%</strong><br><span style="color:var(--gold);">Fair: ${fairD}</span></div>
+          <div><div style="color:var(--muted);font-size:11px;">Away Win</div><strong style="color:#60a5fa;">${(aw*100).toFixed(1)}%</strong><br><span style="color:var(--gold);">Fair: ${fairA}</span></div>
+        </div>
+        <div style="border-top:1px solid var(--card-light);padding-top:8px;display:flex;justify-content:space-around;font-size:12px;">
+          <span><strong>BTTS Yes:</strong> ${(btts*100).toFixed(1)}% (Fair @ <strong style="color:var(--gold);">${fairBTTS}</strong>)</span>
+          <span><strong>Over 2.5:</strong> ${(over25*100).toFixed(1)}% (Fair @ <strong style="color:var(--gold);">${fairO25}</strong>)</span>
+        </div>
+      `;
+    }
+
+    // --- 10-POINT CHECKLIST & ROLLOVER ---
+    function updateChecklist() {
+      const score = document.querySelectorAll(".rb-chk:checked").length;
+      document.getElementById("chkScoreBadge").textContent = `${score} / 10`;
+      const v = document.getElementById("chkVerdict");
+      if (score >= 8) {
+        v.style.background = "rgba(16,185,129,0.2)";
+        v.style.color = "#6ee7b7";
+        v.textContent = `GREEN LIGHT (${score}/10): High-Value Setup! Place 1 to 1.5 Units.`;
+      } else if (score >= 6) {
+        v.style.background = "rgba(245,158,11,0.2)";
+        v.style.color = "#fcd34d";
+        v.textContent = `YELLOW LIGHT (${score}/10): Cut stake to 0.5u or use Draw No Bet / Over 1.5.`;
+      } else {
+        v.style.background = "rgba(239,68,68,0.18)";
+        v.style.color = "#fca5a5";
+        v.textContent = `RED LIGHT (${score}/10): Skip this match completely.`;
+      }
+    }
+
+    function renderRolloverTable() {
+      const bullet = walletBalance * 0.10;
+      document.getElementById("rolloverBulletText").textContent = `Bullet: ${bullet.toFixed(0)} ETB`;
+      const odds = 1.95;
+      const d1 = bullet * odds;
+      const d2 = d1 * odds;
+      const d2Bank = bullet;
+      const d3Stake = d2 - d2Bank;
+      const d3 = d3Stake * odds;
+      const d3Bank = d3 * 0.25;
+      const d4Stake = d3 - d3Bank;
+      const d4 = d4Stake * odds;
+
+      const rows = [
+        ["Day 1", bullet, odds, d1, 0, "Roll full return"],
+        ["Day 2", d1, odds, d2, d2Bank, "Withdraw Day 1 stake!"],
+        ["Day 3", d3Stake, odds, d3, d3Bank, "100% Risk-Free"],
+        ["Day 4", d4Stake, odds, d4, d4, "Cash out all profit!"]
+      ];
+      document.getElementById("rolloverTableBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td>${r[1].toFixed(1)}</td>
+          <td>${r[2].toFixed(2)}</td>
+          <td><strong>${r[3].toFixed(1)}</strong></td>
+          <td style="color:var(--accent);font-weight:700;">+${r[4].toFixed(1)}</td>
+          <td style="color:var(--muted);">${r[5]}</td>
+        </tr>
+      `).join("");
+    }
+
+    // --- KENO GAME ---
+    let kenoPicked = [];
+    function initKenoGrid() {
+      const grid = document.getElementById("kenoGrid");
+      let html = "";
+      for (let i = 1; i <= 40; i++) {
+        html += `<button class="keno-ball" id="kball-${i}" onclick="toggleKenoBall(${i})">${i}</button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function toggleKenoBall(num) {
+      document.querySelectorAll(".keno-ball").forEach(b => b.classList.remove("drawn", "hit"));
+      const idx = kenoPicked.indexOf(num);
+      if (idx > -1) {
+        kenoPicked.splice(idx, 1);
+        document.getElementById("kball-" + num).classList.remove("picked");
+      } else {
+        if (kenoPicked.length >= 5) return;
+        kenoPicked.push(num);
+        document.getElementById("kball-" + num).classList.add("picked");
+      }
+      document.getElementById("kenoStatus").textContent = `${kenoPicked.length} / 5 Picked`;
+    }
+
+    function kenoClear() {
+      kenoPicked = [];
+      document.querySelectorAll(".keno-ball").forEach(b => b.className = "keno-ball");
+      document.getElementById("kenoStatus").textContent = "0 / 5 Picked";
+    }
+
+    function kenoQuickPick() {
+      kenoClear();
+      while (kenoPicked.length < 5) {
+        const n = Math.floor(Math.random() * 40) + 1;
+        if (!kenoPicked.includes(n)) {
+          kenoPicked.push(n);
+          document.getElementById("kball-" + n).classList.add("picked");
+        }
+      }
+      document.getElementById("kenoStatus").textContent = "5 / 5 Picked";
+    }
+
+    function playKenoDraw() {
+      if (kenoPicked.length === 0) { alert("Pick at least 1 number first!"); return; }
+      const stake = parseFloat(document.getElementById("kenoStake").value) || 10;
+      if (stake > walletBalance) { alert("Insufficient balance!"); return; }
+
+      document.querySelectorAll(".keno-ball").forEach(b => b.classList.remove("drawn", "hit"));
+      walletBalance -= stake;
+
+      const drawn = [];
+      while (drawn.length < 10) {
+        const n = Math.floor(Math.random() * 40) + 1;
+        if (!drawn.includes(n)) drawn.push(n);
+      }
+
+      let hits = 0;
+      drawn.forEach(n => {
+        const el = document.getElementById("kball-" + n);
+        if (kenoPicked.includes(n)) {
+          el.classList.add("hit");
+          hits++;
+        } else {
+          el.classList.add("drawn");
+        }
+      });
+
+      const payTable = {
+        1: { 1: 3.2 },
+        2: { 1: 1.0, 2: 7.5 },
+        3: { 1: 0.5, 2: 2.5, 3: 20 },
+        4: { 1: 0.5, 2: 1.5, 3: 6, 4: 50 },
+        5: { 2: 1.0, 3: 3.5, 4: 18, 5: 120 }
+      };
+      const mult = (payTable[kenoPicked.length] && payTable[kenoPicked.length][hits]) || 0;
+      const win = stake * mult;
+      walletBalance += win;
+      updateWalletUI();
+
+      const resBox = document.getElementById("kenoResultBox");
+      if (win > 0) {
+        resBox.value = `${hits} Hits! Won +${win.toFixed(2)} (${mult}x)`;
+        resBox.style.color = "var(--accent)";
+      } else {
+        resBox.value = `${hits} Hits — No payout`;
+        resBox.style.color = "var(--muted)";
+      }
+    }
+
+    // --- VIRTUAL CRASH GAME ---
+    let crashTimer = null;
+    let currentMult = 1.00;
+    let crashPoint = 1.00;
+    let activeCrashStake = 0;
+    let hasCashedOut = false;
+
+    function startCrashRound() {
+      if (crashTimer) return;
+      const stake = parseFloat(document.getElementById("crashStake").value) || 10;
+      if (stake <= 0 || stake > walletBalance) { alert("Insufficient balance!"); return; }
+
+      walletBalance -= stake;
+      activeCrashStake = stake;
+      hasCashedOut = false;
+      updateWalletUI();
+
+      // Generate fair crash point
+      const r = Math.random();
+      crashPoint = Math.max(1.01, parseFloat((0.97 / (1 - r)).toFixed(2)));
+      currentMult = 1.00;
+
+      const multEl = document.getElementById("crashMultiplier");
+      multEl.classList.remove("crashed");
+      document.getElementById("crashStatusText").textContent = "Rocket climbing... Cash out before crash!";
+      document.getElementById("crashStartBtn").disabled = true;
+      document.getElementById("crashCashoutBtn").disabled = false;
+
+      const autoTarget = parseFloat(document.getElementById("crashAutoTarget").value) || 999;
+
+      crashTimer = setInterval(() => {
+        currentMult += 0.03 * Math.pow(currentMult, 0.65);
+        multEl.textContent = currentMult.toFixed(2) + "x";
+
+        if (!hasCashedOut && currentMult >= autoTarget && autoTarget <= crashPoint) {
+          cashoutCrashNow(autoTarget);
+        }
+
+        if (currentMult >= crashPoint) {
+          clearInterval(crashTimer);
+          crashTimer = null;
+          multEl.textContent = crashPoint.toFixed(2) + "x";
+          multEl.classList.add("crashed");
+          document.getElementById("crashStartBtn").disabled = false;
+          document.getElementById("crashCashoutBtn").disabled = true;
+          if (!hasCashedOut) {
+            document.getElementById("crashStatusText").textContent = `💥 CRASHED @ ${crashPoint.toFixed(2)}x`;
+          }
+          addCrashBadge(crashPoint);
+        }
+      }, 65);
+    }
+
+    function cashoutCrashNow(forcedMult) {
+      if (hasCashedOut || !crashTimer) return;
+      hasCashedOut = true;
+      const lockedMult = forcedMult || currentMult;
+      const win = activeCrashStake * lockedMult;
+      walletBalance += win;
+      updateWalletUI();
+      document.getElementById("crashCashoutBtn").disabled = true;
+      document.getElementById("crashStatusText").textContent = `✅ Cashed Out @ ${lockedMult.toFixed(2)}x (+${win.toFixed(2)} ETB!)`;
+    }
+
+    function addCrashBadge(val) {
+      const bar = document.getElementById("crashHistoryBar");
+      const span = document.createElement("span");
+      span.className = "crash-pill";
+      span.style.color = val >= 1.80 ? "var(--accent)" : "var(--danger)";
+      span.textContent = val.toFixed(2) + "x";
+      bar.prepend(span);
+    }
+
+    // --- MY BETS TRACKER ---
+    function renderBetHistory() {
+      localStorage.setItem("rb_saved_bets", JSON.stringify(savedBets));
+      const container = document.getElementById("betHistoryContainer");
+      let netPL = 0;
+
+      container.innerHTML = savedBets.map((b, idx) => {
+        let plText = "Pending";
+        let plColor = "var(--gold)";
+        if (b.status === "W") {
+          const prof = b.stake * (b.odds - 1);
+          netPL += prof;
+          plText = `+${prof.toFixed(2)} ETB`;
+          plColor = "var(--accent)";
+        } else if (b.status === "L") {
+          netPL -= b.stake;
+          plText = `-${b.stake.toFixed(2)} ETB`;
+          plColor = "var(--danger)";
+        }
+
+        return `
+          <div class="match-card" style="margin-bottom:10px;">
+            <div class="match-meta">
+              <span>${b.date}</span>
+              <span style="color:${plColor};font-weight:800;">${plText}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">${b.title}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);">
+              <span>Odds: <strong style="color:var(--gold);">${b.odds.toFixed(2)}</strong> · Stake: <strong>${b.stake.toFixed(2)}</strong></span>
+              <div style="display:flex;gap:6px;">
+                <button onclick="settleBet(${idx}, 'W')" style="background:${b.status==='W'?'var(--accent)':'#0f172a'};color:${b.status==='W'?'#000':'#fff'};border:1px solid var(--card-light);padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:700;">Won (W)</button>
+                <button onclick="settleBet(${idx}, 'L')" style="background:${b.status==='L'?'var(--danger)':'#0f172a'};color:#fff;border:1px solid var(--card-light);padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:700;">Lost (L)</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const sumEl = document.getElementById("trackerSummary");
+      sumEl.textContent = `Net P/L: ${netPL >= 0 ? "+" : ""}${netPL.toFixed(2)} ETB`;
+      sumEl.style.color = netPL >= 0 ? "var(--accent)" : "var(--danger)";
+    }
+
+    function settleBet(idx, newStatus) {
+      const bet = savedBets[idx];
+      if (bet.status === newStatus) return;
+      if (bet.status === "W") walletBalance -= bet.stake * bet.odds;
+      if (newStatus === "W") walletBalance += bet.stake * bet.odds;
+      bet.status = newStatus;
+      updateWalletUI();
+      renderBetHistory();
+    }
+
+    // --- INIT ---
+    initKenoGrid();
+    updateWalletUI();
+    renderMatches();
+    runPoissonEngine();
+    renderBetHistory();
+  </script>
+</body>
+</html>
