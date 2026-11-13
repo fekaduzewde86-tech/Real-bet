@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real Bet Process — Interactive Strategy & Rollover System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151f32;
+      --card-alt: #1e293b;
+      --border: #2e3f5c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #042f2e;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .bankroll-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .bankroll-bar label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .bankroll-bar input {
+      background: #0b1120;
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      width: 110px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .unit-pill {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #042f2e;
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card p.sub {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .tag-green { background: rgba(16,185,129,0.2); color: var(--accent); }
+    .tag-gold { background: rgba(245,158,11,0.2); color: var(--gold); }
+    .tag-blue { background: rgba(59,130,246,0.2); color: #60a5fa; }
+    .ticket-box {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .ticket-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .ticket-meta span strong { color: var(--accent); }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .checklist-item input {
+      margin-top: 4px;
+      transform: scale(1.25);
+      accent-color: var(--accent);
+    }
+    .score-banner {
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+      margin-top: 14px;
+      font-size: 1.05rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--card-alt);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .form-row input, .form-row select {
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      flex: 1;
+      min-width: 120px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #042f2e;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-dark); color: #fff; }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-box .label { color: var(--muted); font-size: 0.8rem; }
+    .stat-box .val { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">REAL BET</span>
+    <h1>Football Strategy, Checklist & Rollover System</h1>
+  </div>
+  <div class="bankroll-bar">
+    <label for="bankrollInput">Starting Bankroll:</label>
+    <input type="number" id="bankrollInput" value="1000" min="10" step="50" oninput="updateAllCalculations()" />
+    <span class="unit-pill" id="unitDisplay">1 Unit (2%) = 20.00</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('weekend')">1. Weekend Picks (Nov 13–15)</button>
+    <button class="tab-btn" onclick="switchTab('checklist')">2. 10-Point Pre-Bet Checklist</button>
+    <button class="tab-btn" onclick="switchTab('rollover')">3. Protected 4-Day Rollover</button>
+    <button class="tab-btn" onclick="switchTab('value')">4. Odds Value Calculator</button>
+    <button class="tab-btn" onclick="switchTab('tracker')">5. My Bet Log</button>
+  </div>
+
+  <!-- TAB 1: WEEKEND PICKS -->
+  <div id="tab-weekend" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Tonight — Friday, Nov 13 <span class="tag tag-green">Day 1 Active</span></h2>
+        <p class="sub">UEFA Nations League (Kickoff 22:45 EAT — Check lineups at 21:45 EAT)</p>
+
+        <div class="ticket-box">
+          <div class="ticket-header">
+            <span>Ticket A: Single Value Pick</span>
+            <span class="tag tag-green">Checklist: 8.5 / 10</span>
+          </div>
+          <div><strong>Netherlands vs. Greece</strong> — Both Teams to Score (BTTS: Yes)</div>
+          <div style="font-size:0.83rem;color:var(--muted);margin-top:4px;">
+            BTTS landed in 4/4 Netherlands games; both tied on 8 pts at top of Group B.
+          </div>
+          <div class="ticket-meta">
+            <span>Odds: <strong>1.70</strong></span>
+            <span>Stake (1.5u / 3%): <strong id="stakeA">30.00</strong></span>
+            <span>Return: <strong id="retA">51.00</strong></span>
+          </div>
+        </div>
+
+        <div class="ticket-box">
+          <div class="ticket-header">
+            <span>Ticket B: Safe 2-Leg Builder</span>
+            <span class="tag tag-green">Checklist: 9.0 / 10</span>
+          </div>
+          <div>1) <strong>Slovakia to Win</strong> vs. Faroe Islands (1.36)</div>
+          <div>2) <strong>Netherlands vs. Greece</strong> — Over 1.5 Goals (1.45)</div>
+          <div class="ticket-meta">
+            <span>Combined Odds: <strong>1.97</strong></span>
+            <span>Stake (1.0u / 2%): <strong id="stakeB">20.00</strong></span>
+            <span>Return: <strong id="retB">39.40</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sat Nov 14 & Sun Nov 15 <span class="tag tag-blue">Days 2 & 3 Roadmap</span></h2>
+        <p class="sub">Pre-filtered UEFA Nations League targets for the weekend rollover</p>
+
+        <div class="ticket-box" style="border-left-color: var(--gold);">
+          <div class="ticket-header">
+            <span>Saturday, Nov 14 (Day 2 Builder)</span>
+            <span class="tag tag-gold">22:45 EAT</span>
+          </div>
+          <div>1) <strong>Portugal to Win</strong> vs. Denmark (1.50) — <em>4/4 wins in Group D</em></div>
+          <div>2) <strong>Austria 1X & Over 1.5 Goals</strong> vs. Ireland (1.40)</div>
+          <div class="ticket-meta">
+            <span>Combined Odds: <strong>~2.10</strong></span>
+            <span>Action: <strong>Withdraw Day 1 Stake After Win</strong></span>
+          </div>
+        </div>
+
+        <div class="ticket-box" style="border-left-color: var(--blue);">
+          <div class="ticket-header">
+            <span>Sunday, Nov 15 (Day 3 Risk-Free Stage)</span>
+            <span class="tag tag-blue">22:45 EAT</span>
+          </div>
+          <div>• <strong>Spain vs. England:</strong> BTTS - Yes (1.62) or Over 2.5 Goals (2.05)</div>
+          <div>• <strong>France vs. Turkey:</strong> France Win & Over 1.5 Goals (1.45)</div>
+          <div class="ticket-meta">
+            <span>Single / 2-Leg Odds: <strong>1.62 – 2.15</strong></span>
+            <span>Risk: <strong>House Profit Only</strong></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: 10-POINT CHECKLIST -->
+  <div id="tab-checklist" class="tab-panel">
+    <div class="card">
+      <h2>60-Second Pre-Bet Scorecard <span class="tag tag-green" id="scoreTag">0 / 10 Points</span></h2>
+      <p class="sub">Tick every item that applies to your match before placing a bet.</p>
+
+      <div id="checklistContainer">
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>1. Known League & Data:</strong> At least 6+ rounds played with reliable stats & lineup news (no friendlies/heavily rotated cups).</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>2. True Home/Away Split:</strong> Home team's last 5 home games & Away team's last 5 away games support this bet.</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>3. Underlying Stats (xG & Shots):</strong> Chance creation (xG / Shots on Target) backs up recent results.</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>4. Lineups & Key Spine Checked:</strong> Goalkeeper, center-backs, playmaker, and top scorer verified available.</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>5. Motivation & Rest Advantage:</strong> Clear table urgency (title, promotion, qualification) and no heavy midweek fatigue.</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>6. Tactical Matchup Fit:</strong> Team styles match the chosen market (e.g., high line vs counter = BTTS/Goals).</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>7. Protected Market Selection:</strong> Used DNB, Asian Handicap, Over 1.5, or BTTS when straight 1X2 carries draw risk.</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>8. Real Odds Value (+EV):</strong> Odds pay higher than true implied probability (no 1.15–1.20 low-value traps).</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>9. Ticket Discipline:</strong> Single bet or maximum 2–3 legs total on the ticket.</span></label>
+        <label class="checklist-item"><input type="checkbox" class="chk" onchange="scoreChecklist()" /> <span><strong>10. Bankroll & Emotion Check:</strong> Stake is 1–3% of bankroll and NOT chasing an earlier loss.</span></label>
+      </div>
+
+      <div id="scoreDecision" class="score-banner" style="background: rgba(239,68,68,0.18); color: #fca5a5;">
+        RED LIGHT (0/10): Tick the boxes above to evaluate your pick. Need 8+ for Full Stake.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PROTECTED ROLLOVER -->
+  <div id="tab-rollover" class="tab-panel">
+    <div class="card">
+      <h2>Protected "Half-Bank" 4-Day Rollover Calculator</h2>
+      <p class="sub">Uses 10% of your bankroll as a Rollover Bullet and locks your initial stake back on Day 2 so Days 3 & 4 are 100% risk-free.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Starting Stake</th>
+            <th>Target Odds</th>
+            <th>Gross Return</th>
+            <th>Profit Locked to Bank</th>
+            <th>Next Day Rollover</th>
+            <th>Action Rule</th>
+          </tr>
+        </thead>
+        <tbody id="rolloverBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: ODDS VALUE CALCULATOR -->
+  <div id="tab-value" class="tab-panel">
+    <div class="card">
+      <h2>Real Odds Value (+EV) Checker</h2>
+      <p class="sub">Compare your bookmaker's decimal odds with your estimated win probability.</p>
+      <div class="form-row">
+        <div>
+          <label style="font-size:0.82rem;color:var(--muted);">Bookmaker Decimal Odds:</label>
+          <input type="number" id="valOdds" value="1.70" step="0.05" min="1.05" oninput="calcValue()" />
+        </div>
+        <div>
+          <label style="font-size:0.82rem;color:var(--muted);">Your Estimated Win Chance (%):</label>
+          <input type="number" id="valProb" value="65" step="1" min="1" max="99" oninput="calcValue()" />
+        </div>
+      </div>
+      <div id="valueOutput" class="score-banner" style="background: rgba(16,185,129,0.15); color: var(--accent);"></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: MY BET LOG -->
+  <div id="tab-tracker" class="tab-panel">
+    <div class="stat-row">
+      <div class="stat-box"><div class="label">Total Bets Logged</div><div class="val" id="statCount">0</div></div>
+      <div class="stat-box"><div class="label">Win Rate</div><div class="val" id="statWinRate">0%</div></div>
+      <div class="stat-box"><div class="label">Net Profit / Loss</div><div class="val" id="statProfit">0.00</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Log a Bet</h2>
+      <div class="form-row" style="margin-top:12px;">
+        <input type="text" id="logMatch" placeholder="Match / Ticket (e.g. Netherlands vs Greece)" />
+        <input type="text" id="logMarket" placeholder="Market (e.g. BTTS - Yes)" />
+        <input type="number" id="logOdds" placeholder="Odds (1.70)" step="0.01" value="1.70" />
+        <input type="number" id="logStake" placeholder="Stake" step="1" value="30" />
+        <select id="logResult">
+          <option value="Pending">Pending</option>
+          <option value="W">Won (W)</option>
+          <option value="L">Lost (L)</option>
+          <option value="P">Push/Void (P)</option>
+        </select>
+        <button class="btn" onclick="addBetLog()">+ Add Bet</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Match / Ticket</th>
+            <th>Market</th>
+            <th>Odds</th>
+            <th>Stake</th>
+            <th>Result</th>
+            <th>Net P/L</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const defaultLogs = [
+    { match: "Netherlands vs Greece (Ticket A)", market: "BTTS - Yes", odds: 1.70, stake: 30, result: "Pending" },
+    { match: "Slovakia Win + NED/GRE O1.5 (Ticket B)", market: "2-Leg Builder", odds: 1.97, stake: 20, result: "Pending" }
+  ];
+
+  let betLogs = JSON.parse(localStorage.getItem("realBetLogs") || "null") || defaultLogs;
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.add("active");
+    event.currentTarget.classList.add("active");
+  }
+
+  function updateAllCalculations() {
+    const bankroll = parseFloat(document.getElementById("bankrollInput").value) || 1000;
+    localStorage.setItem("realBetBankroll", bankroll);
+    const unit = bankroll * 0.02;
+    document.getElementById("unitDisplay").textContent = `1 Unit (2%) = ${unit.toFixed(2)}`;
+
+    const stakeA = unit * 1.5;
+    const stakeB = unit * 1.0;
+    document.getElementById("stakeA").textContent = stakeA.toFixed(2);
+    document.getElementById("retA").textContent = (stakeA * 1.70).toFixed(2);
+    document.getElementById("stakeB").textContent = stakeB.toFixed(2);
+    document.getElementById("retB").textContent = (stakeB * 1.97).toFixed(2);
+
+    // Update Rollover Table
+    const bullet = bankroll * 0.10;
+    const odds = 1.95;
+    const d1Ret = bullet * odds;
+    const d2Ret = d1Ret * odds;
+    const d2Lock = bullet;
+    const d3Stake = d2Ret - d2Lock;
+    const d3Ret = d3Stake * odds;
+    const d3Lock = d3Ret * 0.25;
+    const d4Stake = d3Ret - d3Lock;
+    const d4Ret = d4Stake * odds;
+
+    const rows = [
+      ["Day 1 (Fri)", bullet, odds, d1Ret, 0, d1Ret, "Roll full return into Day 2"],
+      ["Day 2 (Sat)", d1Ret, odds, d2Ret, d2Lock, d3Stake, "WITHDRAW initial stake! Now 100% risk-free"],
+      ["Day 3 (Sun)", d3Stake, odds, d3Ret, d3Lock, d4Stake, "Lock 25% of return into bankroll"],
+      ["Day 4 (Mon)", d4Stake, odds, d4Ret, d4Ret, 0, `Cycle complete! Total banked: ${(d2Lock + d3Lock + d4Ret).toFixed(2)}`]
+    ];
+
+    document.getElementById("rolloverBody").innerHTML = rows.map(r => `
+      <tr>
+        <td><strong>${r[0]}</strong></td>
+        <td>${r[1].toFixed(2)}</td>
+        <td>${r[2].toFixed(2)}</td>
+        <td><strong>${r[3].toFixed(2)}</strong></td>
+        <td style="color:var(--accent);font-weight:700;">+${r[4].toFixed(2)}</td>
+        <td>${r[5].toFixed(2)}</td>
+        <td style="color:var(--muted);">${r[6]}</td>
+      </tr>
+    `).join("");
+  }
+
+  function scoreChecklist() {
+    const checks = document.querySelectorAll(".chk:checked").length;
+    document.getElementById("scoreTag").textContent = `${checks} / 10 Points`;
+    const banner = document.getElementById("scoreDecision");
+    if (checks >= 8) {
+      banner.style.background = "rgba(16,185,129,0.2)";
+      banner.style.color = "#6ee7b7";
+      banner.textContent = `GREEN LIGHT (${checks}/10): Strong Real Bet setup! Place standard stake (1 to 1.5 Units).`;
+    } else if (checks >= 6) {
+      banner.style.background = "rgba(245,158,11,0.2)";
+      banner.style.color = "#fcd34d";
+      banner.textContent = `YELLOW LIGHT (${checks}/10): Reduce stake to 0.5 Units OR switch to a safer market (Draw No Bet / Over 1.5).`;
+    } else {
+      banner.style.background = "rgba(239,68,68,0.18)";
+      banner.style.color = "#fca5a5";
+      banner.textContent = `RED LIGHT (${checks}/10): Too many risks. SKIP this match completely.`;
+    }
+  }
+
+  function calcValue() {
+    const odds = parseFloat(document.getElementById("valOdds").value) || 1.70;
+    const prob = parseFloat(document.getElementById("valProb").value) || 60;
+    const implied = (1 / odds) * 100;
+    const edge = prob - implied;
+    const out = document.getElementById("valueOutput");
+    if (edge > 2) {
+      out.style.background = "rgba(16,185,129,0.2)";
+      out.style.color = "#6ee7b7";
+      out.textContent = `POSITIVE VALUE (+${edge.toFixed(1)}% Edge): Bookmaker implies ${implied.toFixed(1)}%, your analysis is ${prob}%. Good bet!`;
+    } else {
+      out.style.background = "rgba(239,68,68,0.18)";
+      out.style.color = "#fca5a5";
+      out.textContent = `NO VALUE (${edge.toFixed(1)}% Edge): Bookmaker implies ${implied.toFixed(1)}%, which is higher than or too close to ${prob}%. Skip or wait for better live odds.`;
+    }
+  }
+
+  function renderLogs() {
+    localStorage.setItem("realBetLogs", JSON.stringify(betLogs));
+    let wins = 0, settled = 0, profit = 0;
+    const tbody = document.getElementById("logTableBody");
+    tbody.innerHTML = betLogs.map((b, i) => {
+      let pl = 0;
+      if (b.result === "W") { pl = b.stake * (b.odds - 1); wins++; settled++; profit += pl; }
+      else if (b.result === "L") { pl = -b.stake; settled++; profit += pl; }
+      return `
+        <tr>
+          <td><strong>${b.match}</strong></td>
+          <td>${b.market}</td>
+          <td>${Number(b.odds).toFixed(2)}</td>
+          <td>${Number(b.stake).toFixed(2)}</td>
+          <td>
+            <select onchange="updateLogResult(${i}, this.value)" style="background:#0b1120;color:#fff;border:1px solid var(--border);padding:4px 8px;border-radius:6px;">
+              <option value="Pending" ${b.result==="Pending"?"selected":""}>Pending</option>
+              <option value="W" ${b.result==="W"?"selected":""}>Won (W)</option>
+              <option value="L" ${b.result==="L"?"selected":""}>Lost (L)</option>
+              <option value="P" ${b.result==="P"?"selected":""}>Push (P)</option>
+            </select>
+          </td>
+          <td style="font-weight:700;color:${pl > 0 ? 'var(--accent)' : (pl < 0 ? 'var(--danger)' : 'var(--muted)')}">
+            ${b.result === "Pending" ? "—" : (pl >= 0 ? "+" + pl.toFixed(2) : pl.toFixed(2))}
+          </td>
+          <td><button onclick="deleteLog(${i})" style="background:transparent;color:var(--danger);border:none;cursor:pointer;">Delete</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("statCount").textContent = betLogs.length;
+    document.getElementById("statWinRate").textContent = settled ? Math.round((wins / settled) * 100) + "%" : "0%";
+    const pEl = document.getElementById("statProfit");
+    pEl.textContent = (profit >= 0 ? "+" : "") + profit.toFixed(2);
+    pEl.style.color = profit >= 0 ? "var(--accent)" : "var(--danger)";
+  }
+
+  function addBetLog() {
+    const match = document.getElementById("logMatch").value.trim() || "Custom Match";
+    const market = document.getElementById("logMarket").value.trim() || "1X2 / Goals";
+    const odds = parseFloat(document.getElementById("logOdds").value) || 1.70;
+    const stake = parseFloat(document.getElementById("logStake").value) || 20;
+    const result = document.getElementById("logResult").value;
+    betLogs.unshift({ match, market, odds, stake, result });
+    document.getElementById("logMatch").value = "";
+    document.getElementById("logMarket").value = "";
+    renderLogs();
+  }
+
+  function updateLogResult(idx, val) {
+    betLogs[idx].result = val;
+    renderLogs();
+  }
+
+  function deleteLog(idx) {
+    betLogs.splice(idx, 1);
+    renderLogs();
+  }
+
+  const savedBank = localStorage.getItem("realBetBankroll");
+  if (savedBank) document.getElementById("bankrollInput").value = savedBank;
+  updateAllCalculations();
+  calcValue();
+  renderLogs();
+</script>
+</body>
+</html>
