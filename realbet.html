@@ -7,7 +7,7 @@
 <meta name="description" content="Real-Bet Pro v3.0 — free-to-play demo: all sports, betting programme, agent board, admin panel, jackpot and virtual games. Play coins only, no real money.">
 <title>Real-Bet Pro v3.0 — All Sports · Programme · Agent Board (Free-to-Play Demo)</title>
 <style>
-:root{--bg:#0b1120;--card:#162032;--card2:#1e2b42;--line:#26354d;--accent:#10b981;--accent2:#059669;--gold:#f59e0b;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;--text:#f8fafc;--muted:#94a3b8;--nav:62px}
+:root{--bg:#0b1120;--card:#162032;--card2:#1e2b42;--line:#26354d;--accent:#10b981;--accent2:#059669;--gold:#f59e0b;--red:#ef4444;--blue:#3b82f6;--purple:#8b5cf6;--text:#f8fafc;--muted:#94a3b8;--nav:62px;--onacc:#04120c;--ongold:#1a1000}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Ethiopic","Nyala",sans-serif;font-size:14px}
 body{padding-bottom:calc(var(--nav) + 76px);overflow-x:hidden}
@@ -35,10 +35,10 @@ header{position:sticky;top:0;z-index:50;background:rgba(11,17,32,.97);backdrop-f
 .bold{font-weight:800}
 .gold{color:var(--gold)}.green{color:var(--accent)}.red{color:var(--red)}.blue{color:var(--blue)}
 .h2{font-size:15px;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:6px}
-.btn{background:var(--accent);color:#04120c;font-weight:800;border-radius:10px;padding:10px 14px;font-size:13px;text-align:center}
+.btn{background:var(--accent);color:var(--onacc);font-weight:800;border-radius:10px;padding:10px 14px;font-size:13px;text-align:center}
 .btn:active{transform:scale(.98)}
 .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
-.btn.gold{background:var(--gold);color:#1a1000}
+.btn.gold{background:var(--gold);color:var(--ongold)}
 .btn.red{background:var(--red);color:#fff}
 .btn.blue{background:var(--blue);color:#fff}
 .btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
@@ -47,7 +47,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(11,17,32,.97);backdrop-f
 .scroller{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .scroller::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700;color:#cbd5e1;white-space:nowrap}
-.chip.on{background:var(--accent);color:#04120c;border-color:var(--accent)}
+.chip.on{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
 .chip .n{opacity:.7;font-weight:600;margin-left:4px}
 .lg-box{margin-bottom:10px}
 .lg-head{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--card2);border-radius:10px 10px 0 0;font-size:12px;font-weight:800;border:1px solid var(--line);border-bottom:0}
@@ -62,7 +62,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(11,17,32,.97);backdrop-f
 .ob small{display:block;font-size:9.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ob b{font-size:13px;color:#e2e8f0}
 .ob.on{background:var(--accent);border-color:var(--accent)}
-.ob.on b,.ob.on small{color:#04120c}
+.ob.on b,.ob.on small{color:var(--onacc)}
 .ob.lock{opacity:.4;pointer-events:none}
 .more{min-width:34px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:9px 3px;font-size:11px;font-weight:800;color:var(--blue)}
 .tag{font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;letter-spacing:.3px;white-space:nowrap}
@@ -77,9 +77,9 @@ nav.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;jus
 nav.bnav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 nav.bnav button .ic{font-size:18px}
 nav.bnav button.on{color:var(--accent)}
-.fab{position:fixed;right:12px;bottom:calc(var(--nav) + 12px);z-index:55;background:var(--gold);color:#1a1000;border-radius:30px;padding:11px 16px;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;align-items:center;gap:8px;font-size:13px}
+.fab{position:fixed;right:12px;bottom:calc(var(--nav) + 12px);z-index:55;background:var(--gold);color:var(--ongold);border-radius:30px;padding:11px 16px;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;align-items:center;gap:8px;font-size:13px}
 .fab.show{display:flex}
-.fab .cnt{background:#1a1000;color:var(--gold);border-radius:20px;padding:1px 7px;font-size:12px}
+.fab .cnt{background:var(--ongold);color:var(--gold);border-radius:20px;padding:1px 7px;font-size:12px}
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:70;display:none}
 .backdrop.show{display:block}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;background:var(--card);border-radius:18px 18px 0 0;border-top:1px solid var(--line);max-height:90vh;overflow-y:auto;transform:translateY(110%);transition:transform .25s ease;padding:12px 12px 26px;max-width:820px;margin:0 auto;visibility:hidden}
@@ -112,12 +112,12 @@ table.prog th{background:var(--card2);color:var(--muted);font-size:10px;padding:
 table.prog td{border-bottom:1px solid var(--line);padding:6px 3px;text-align:center}
 table.prog td.t{text-align:left;min-width:120px}
 table.prog td.o{cursor:pointer;font-weight:800;color:#e2e8f0}
-table.prog td.o.on{background:var(--accent);color:#04120c}
+table.prog td.o.on{background:var(--accent);color:var(--onacc)}
 table.prog tr.lg td{background:#0d1526;color:var(--gold);font-weight:800;text-align:left;font-size:11px}
 .kgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
 .kb{aspect-ratio:1;border-radius:50%;background:#0d1526;border:1px solid var(--line);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .kb.pick{background:var(--blue);border-color:var(--blue)}
-.kb.hit{background:var(--accent);border-color:var(--accent);color:#04120c}
+.kb.hit{background:var(--accent);border-color:var(--accent);color:var(--onacc)}
 .kb.drawn{border-color:var(--gold);color:var(--gold)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 6px;text-align:center;font-size:12px;font-weight:800}
@@ -150,7 +150,7 @@ table.prog tr.lg td{background:#0d1526;color:var(--gold);font-weight:800;text-al
 </head>
 <body>
 <header>
-  <div class="logo" onclick="go('sports')">REAL<b>-BET</b><span class="pill-demo">PRO DEMO</span></div>
+  <div class="logo" id="logo" onclick="go('sports')">REAL<b>-BET</b><span class="pill-demo">PRO DEMO</span></div>
   <div class="hdr-right">
     <button class="chip-btn" onclick="toggleLang()" id="langBtn" title="Language">አማ</button>
     <button class="chip-btn bal" onclick="openWallet()" id="balBtn">🪙 0</button>
@@ -369,7 +369,13 @@ const I18N={
  jpFee:['Jackpot entry (coins)','የጃክፖት መግቢያ'],maxSelS:['Max selections per ticket','በትኬት ከፍተኛ ምርጫ'],legal:['Legal notice','ሕጋዊ ማሳሰቢያ'],ok:['OK','እሺ'],
  bulkHelp:['One match per line: sport,league,home,away,YYYY-MM-DD HH:MM,odd1,oddX,odd2  (leave oddX empty for no-draw sports)','በአንድ መስመር አንድ ግጥሚያ፡ sport,league,home,away,YYYY-MM-DD HH:MM,odd1,oddX,odd2'],
  importBtn:['Import','አስገባ'],importedN:['matches imported','ግጥሚያዎች ገብተዋል'],installHelp:['Open this page in Chrome → tap ⋮ (menu) → “Add to Home screen”. Real-Bet then opens like an app.','ይህን ገጽ በChrome ይክፈቱ → ⋮ ይንኩ → “Add to Home screen”።'],
- rolesTitle:['Roles in this demo','በዚህ ማሳያ ውስጥ ያሉ ሚናዎች'],moveRewards:['Move rewards to float','ሽልማቱን ወደ ክምችት አዛውር'],
+ rolesTitle:['Roles in this demo','በዚህ ማሳያ ውስጥ ያሉ ሚናዎች'],
+ demoBarB2B:['🧪 PLATFORM DEMO for licensed operators • play coins only','🧪 ፈቃድ ላላቸው ኦፕሬተሮች የፕላትፎርም ማሳያ • በጨዋታ ሳንቲም ብቻ'],b2bHello:['Welcome, {b} team','እንኳን ደህና መጡ፣ የ{b} ቡድን'],b2bSub:['Your white-label sportsbook demo','የእርስዎ ዋይት-ሌብል የስፖርት ውርርድ ማሳያ'],
+ b2bIntro:['This is a live demo of the Real-Bet platform in your brand and colours. Explore it in three roles below — everything runs on play coins, nothing is real money.','ይህ በእርስዎ ብራንድና ቀለም የሪል-ቤት ፕላትፎርም ቀጥታ ማሳያ ነው። ከታች ባሉት ሶስት ሚናዎች ይሞክሩት — ሁሉም በጨዋታ ሳንቲም ይሰራል፤ እውነተኛ ገንዘብ የለም።'],
+ b2bTour:['Suggested tour: Sports → tap odds → Ticket → Programme (print) → Agent Board → Admin → Results.','የሚመከር ጉብኝት፡ ስፖርት → ኦድ ይንኩ → ትኬት → ፕሮግራም (አትም) → የወኪል ሰሌዳ → አስተዳዳሪ → ውጤቶች።'],b2bContact:['Talk to sales','ሽያጭ ያነጋግሩ'],operatorDemo:['Operator demo','የኦፕሬተር ማሳያ'],
+ demoLink:['Prospect demo link','የደንበኛ ማሳያ ሊንክ'],demoLinkHelp:['Create a personalised demo link in the prospect’s brand and colours, then send it on Telegram or email. Set your Telegram/email above so prospects can contact you.','በደንበኛው ብራንድና ቀለም የተዘጋጀ ማሳያ ሊንክ ይፍጠሩ፤ ከዚያ በቴሌግራም ወይም በኢሜይል ይላኩ።'],
+ prospectBrand:['Prospect brand name','የደንበኛው ብራንድ ስም'],brandColor:['Brand colour','የብራንድ ቀለም'],accentColor:['Accent colour','ተጨማሪ ቀለም'],preview:['Preview','ቅድመ እይታ'],salesEmail:['Sales email','የሽያጭ ኢሜይል'],
+ demoInvite:['Hi! Here is a live demo of your own sportsbook — {b} — on the Real-Bet platform. Open it on your phone:','ሰላም! የእርስዎ የስፖርት ውርርድ መድረክ — {b} — ቀጥታ ማሳያ በሪል-ቤት ፕላትፎርም ላይ። በስልክዎ ይክፈቱት፡'],moveRewards:['Move rewards to float','ሽልማቱን ወደ ክምችት አዛውር'],adminLogin:['Owner / Admin','ባለቤት / አስተዳዳሪ'],
  legalText:['Free-to-play demo. Play coins have no cash value: no deposits, withdrawals or cash prizes. Ethiopia’s sports-betting licences were revoked in December 2025 and remain withdrawn — do not use this app to take real money unless you hold a valid licence from the Ethiopian Lottery Service.','ነፃ የጨዋታ ማሳያ። የጨዋታ ሳንቲሞች የገንዘብ ዋጋ የላቸውም፤ ገቢ፣ ወጪ ወይም የገንዘብ ሽልማት የለም። የኢትዮጵያ የስፖርት ውርርድ ፈቃዶች በዲሴምበር 2025 (እ.ኤ.አ.) ተሰርዘዋል፤ አሁንም አልተመለሱም — ከኢትዮጵያ ሎተሪ አገልግሎት ትክክለኛ ፈቃድ ሳይኖርዎት ይህን መተግበሪያ እውነተኛ ገንዘብ ለመቀበል አይጠቀሙበት።']
 };
 /* ================= 30 ENGINE: maths, pricing, demo programme, settlement ================= */
@@ -547,7 +553,7 @@ function seedReal(){const now=Date.now(),out=[];
  return out}
 function defaults(){const now=Date.now();return{v:3,lang:'en',
  settings:{site:'Real-Bet',welcome:1000,daily:200,minStake:10,maxStake:5000,maxPayout:200000,maxSel:30,margin:7,tax:0,bonus:true,demo:true,adminPin:'1234',telegram:'',jpFee:20,
-  siteUrl:'https://fekaduzewde86-tech.github.io/Real-bet/realbet.html',feedUrls:'odds.json,programme.json',oddsKey:'',oddsSports:'',oddsMax:8,oddsMarkets:'h2h',oddsRegion:'eu'},
+  siteUrl:'https://fekaduzewde86-tech.github.io/Real-bet/realbet.html',feedUrls:'odds.json,programme.json',oddsKey:'',oddsSports:'',oddsMax:8,oddsMarkets:'h2h',oddsRegion:'eu',color:'',accent:'',salesEmail:''},
  users:[{id:'U1001',name:'Demo Player',phone:'0911000000',pin:'1234',bal:1000,agent:'AG-1001',ts:now,status:'active'}],
  agents:[{id:'AG-1001',name:'Bole Demo Agent',phone:'0922000000',area:'Bole, Addis Ababa',pin:'1111',float:20000,rate:5,rewards:0,status:'active',ts:now}],
  tickets:[],txns:[],reqs:[],matches:seedReal(),results:{},ov:{},jackpot:{},slip:[],stake:50,session:{player:null,agent:null},seq:{u:1001,m:90010,api:60000,ag:1001},lastDaily:{},vhist:[],vno:0}}
@@ -558,9 +564,21 @@ S=load();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+/* ---------- white-label branding (URL params override settings for this visit only) ---------- */
+const BRAND={site:'',color:'',accent:'',b2b:0,tg:'',email:''};
+function normHex(h){h=String(h||'').trim();if(!h)return'';if(h[0]!=='#')h='#'+h;return/^#[0-9a-f]{6}$/i.test(h)?h.toLowerCase():''}
+function hexRgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
+function lum(h){const f=c=>{c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)};const[r,g,b]=hexRgb(h);return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b)}
+function shade(h,p){return'#'+hexRgb(h).map(c=>Math.max(0,Math.min(255,Math.round(c*(1+p)))).toString(16).padStart(2,'0')).join('')}
+function brandName(){return String(BRAND.site||S.settings.site||'Real-Bet').slice(0,24)}
+function logoHtml(){const n=brandName().toUpperCase(),m=/^(.+?)([-\s].+)$/.exec(n);return(m?esc(m[1])+'<b>'+esc(m[2])+'</b>':esc(n))+'<span class="pill-demo">'+(BRAND.b2b?'PLATFORM DEMO':'PRO DEMO')+'</span>'}
+function applyBrand(){const R=document.documentElement.style,c=normHex(BRAND.color||S.settings.color),a=normHex(BRAND.accent||S.settings.accent);
+ if(c){R.setProperty('--accent',c);R.setProperty('--accent2',shade(c,-0.18));R.setProperty('--onacc',lum(c)>0.33?'#04120c':'#ffffff')}else['--accent','--accent2','--onacc'].forEach(v=>R.removeProperty(v));
+ if(a){R.setProperty('--gold',a);R.setProperty('--ongold',lum(a)>0.33?'#1a1000':'#ffffff')}else['--gold','--ongold'].forEach(v=>R.removeProperty(v));
+ const lg=$('logo');if(lg)lg.innerHTML=logoHtml();document.title=brandName()+' — Sports · Programme · Agent Board (Demo)'}
 function tr(k){const e=I18N[k];if(!e)return String(k).replace(/^tx_/,'').replace(/_/g,' ');return S.lang==='am'&&e[1]?e[1]:e[0]}
 function spName(k){const s=SP[k];return s?(S.lang==='am'?s.am:s.n):k}
-function applyLang(){document.querySelectorAll('[data-i]').forEach(el=>el.textContent=tr(el.dataset.i));$('langBtn').textContent=S.lang==='am'?'EN':'አማ';document.documentElement.lang=S.lang==='am'?'am':'en'}
+function applyLang(){document.querySelectorAll('[data-i]').forEach(el=>el.textContent=tr(el.dataset.i==='demoBar'&&BRAND.b2b?'demoBarB2B':el.dataset.i));$('langBtn').textContent=S.lang==='am'?'EN':'አማ';document.documentElement.lang=S.lang==='am'?'am':'en'}
 function toggleLang(){S.lang=S.lang==='am'?'en':'am';save();applyLang();updHeader();render()}
 function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='toast',2800)}
 function fmtTime(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -609,7 +627,8 @@ function openAuth(tab){if(curUser()&&!tab)return openWallet();tab=tab||'login';c
  <div class="field"><label>${tr('pin')}</label><input id="auPin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter')${L?'doLogin()':'doSignup()'}"></div>
  ${L?'':`<div class="field"><label>${tr('agentCode')} (${tr('optional')})</label><input id="auAgent" value="${esc(REF||'')}" placeholder="AG-1001"></div>`}
  <button class="btn block" onclick="${L?'doLogin()':'doSignup()'}">${L?tr('login'):tr('signup')+' (+'+fmt(S.settings.welcome)+' 🪙)'}</button>
- <div class="tiny muted" style="margin-top:10px;text-align:center">${tr('demoCreds')}: 0911000000 / 1234</div>`,'auth')}
+ <div class="tiny muted" style="margin-top:10px;text-align:center">${tr('demoCreds')}: 0911000000 / 1234</div>
+ <div class="grid2" style="margin-top:12px"><button class="btn sec sm" onclick="go('admin')">🔐 ${tr('adminLogin')}</button><button class="btn sec sm" onclick="go('agent')">🧑‍💼 ${tr('agentLogin')}</button></div>`,'auth')}
 function doLogin(){const ph=normPhone($('auPhone').value),pin=$('auPin').value.trim(),u=S.users.find(x=>x.phone===ph);if(!u||u.pin!==pin)return toast(tr('badLogin'),1);if(u.status!=='active')return toast(tr('accSusp'),1);S.session.player=u.id;save();closeSheets();toast('👋 '+tr('welcome')+', '+u.name.split(' ')[0]);render()}
 function doSignup(){const nm=$('auName').value.trim(),ph=normPhone($('auPhone').value),pin=$('auPin').value.trim(),ac=($('auAgent').value||'').trim().toUpperCase();
  if(nm.length<2)return toast(tr('badName'),1);if(!/^0[79]\d{8}$/.test(ph))return toast(tr('badPhone'),1);if(!/^\d{4}$/.test(pin))return toast(tr('badPin'),1);if(S.users.some(x=>x.phone===ph))return toast(tr('phoneUsed'),1);
@@ -711,7 +730,7 @@ function saveBooking(){if(!S.slip.length)return;const code=bookingCode(S.slip);
  openSheet(sheetHead('🔖 '+tr('bookCode'))+`<div class="card" style="text-align:center"><div class="bold gold" style="font-size:16px;word-break:break-all;margin:6px 0">${code}</div><div class="tiny muted">${tr('bookHint')}</div></div>
  <div class="grid2"><button class="btn sec" onclick="copyText('${code}')">📋 ${tr('copy')}</button><button class="btn blue" onclick="shareBooking()">✈️ Telegram</button></div><button class="btn sec block" style="margin-top:8px" onclick="openSlip()">← ${tr('back')}</button>`,'book')}
 function selLines(sels){return sels.map(s=>`• ${s.code} ${s.h} v ${s.a} — ${pickLabel(s)} @ ${(+s.o).toFixed(2)}`).join('\n')}
-function shareBooking(){const code=bookingCode(S.slip),c=slipCalc();tgOpen(siteUrl()+'#b='+code,`🎫 ${S.settings.site} — ${tr('bookCode')}: ${code}\n${selLines(S.slip)}\n${tr('totalOdds')}: ${c.odds.toFixed(2)} (${tr('demoBar').split('•')[0].trim()})`)}
+function shareBooking(){const code=bookingCode(S.slip),c=slipCalc();tgOpen(siteUrl()+'#b='+code,`🎫 ${brandName()} — ${tr('bookCode')}: ${code}\n${selLines(S.slip)}\n${tr('totalOdds')}: ${c.odds.toFixed(2)} (${tr('demoBar').split('•')[0].trim()})`)}
 
 /* ---------- programme (printable fixture sheet with game codes) ---------- */
 const PF={day:'0',sp:'all',tab:'prog'};
@@ -722,7 +741,7 @@ function renderProgBody(){const list=progList();const days=[['0',tr('today')],['
  <div class="row" style="margin-bottom:8px"><select class="grow" onchange="PF.sp=this.value;renderProgBody()"><option value="all">🔥 ${tr('allSports')}</option>${SPORTS.map(s=>`<option value="${s.k}" ${PF.sp===s.k?'selected':''}>${s.i} ${spName(s.k)}</option>`).join('')}</select>
  <button class="btn sec sm" title="${tr('print')}" onclick="window.print()">🖨️</button><button class="btn sec sm" title="Telegram" onclick="progShare()">✈️</button><button class="btn sec sm" onclick="progCSV()">⬇️CSV</button></div>
  <div class="card"><div class="small bold" style="margin-bottom:6px">⚡ ${tr('quickBet')}</div><div class="row"><input id="qbIn" class="grow" placeholder="${tr('qbPh')}" onkeydown="if(event.key==='Enter')quickBet()"><button class="btn sm" onclick="quickBet()">${tr('addToTicket')}</button></div><div class="tiny muted" style="margin-top:6px">${tr('qbHelp')}</div></div></div>
- <div class="print-only" style="margin-bottom:8px"><h2>${esc(S.settings.site)} — ${tr('nav_programme')}</h2><div>${new Date().toLocaleString('en-GB')} · ${PF.day==='all'?tr('all'):PF.day==='0'?tr('today'):dayName(+PF.day)} · DEMO (play coins only)</div></div>
+ <div class="print-only" style="margin-bottom:8px"><h2>${esc(brandName())} — ${tr('nav_programme')}</h2><div>${new Date().toLocaleString('en-GB')} · ${PF.day==='all'?tr('all'):PF.day==='0'?tr('today'):dayName(+PF.day)} · DEMO (play coins only)</div></div>
  <div class="tiny muted no-print" style="margin-bottom:6px">${list.length} ${tr('matches')}</div>`;
  if(!list.length)h+=`<div class="empty">${tr('noMatches')}</div>`;else for(const sp of SPORTS){const ms=list.filter(m=>m.sp===sp.k);if(!ms.length)continue;const g=new Map();ms.forEach(m=>{if(!g.has(m.lg))g.set(m.lg,[]);g.get(m.lg).push(m)});h+=progTable(sp,[...g.values()].flat())}
  $('progBody').innerHTML=h}
@@ -736,7 +755,7 @@ function progTable(sp,ms){const cols=progCols(sp),n=3+cols.length;let h=`<div cl
  return h+'</tbody></table></div>'}
 function quickBet(){const e=$('qbIn');if(!e)return;if(loadCodes(e.value)){e.value='';refreshOn()}}
 function progShare(){const list=progList().slice(0,25);const lines=list.map(m=>{const mk=mainMk(m);return`${m.code} ${fmtTime(m.st)} ${m.h} v ${m.a} | `+picksOf(mk).map(p=>p+':'+mk.o[p].toFixed(2)).join(' ')});
- tgOpen(siteUrl(),`📋 ${S.settings.site} ${tr('nav_programme')} — ${PF.day==='all'?tr('all'):PF.day==='0'?tr('today'):dayName(+PF.day)} (DEMO)\n`+lines.join('\n')+`\n\n⚡ ${tr('qbShare')}`)}
+ tgOpen(siteUrl(),`📋 ${brandName()} ${tr('nav_programme')} — ${PF.day==='all'?tr('all'):PF.day==='0'?tr('today'):dayName(+PF.day)} (DEMO)\n`+lines.join('\n')+`\n\n⚡ ${tr('qbShare')}`)}
 function progCSV(){const rows=[['Code','Date','Time','Sport','League','Home','Away','1','X','2','Total line','Over','Under']];for(const m of progList()){const mk=mainMk(m),ou=m.mk.find(x=>x.t==='OU');rows.push([m.code,dateKey(new Date(m.st)),fmtTime(m.st),SP[m.sp].n,m.lg,m.h,m.a,mk.o['1']||'',mk.o['X']||'',mk.o['2']||'',ou?ou.l:'',ou?ou.o.O:'',ou?ou.o.U:''])}
  download('programme-'+dateKey(new Date())+'.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
 function renderResults(){const now=Date.now();const list=ALL.filter(m=>visible(m)&&(PF.sp==='all'||m.sp===PF.sp)&&['finished','cancelled'].includes(mStatus(m,now))&&m.st>now-3*864e5).sort((a,b)=>b.st-a.st).slice(0,250);
@@ -753,7 +772,7 @@ function ticketCard(tk){const u=userById(tk.uid);return`<div class="tk ${tk.stat
  ${tk.sels.map(s=>`<div class="sel"><span>${RIC[s.r||'open']}</span><span class="code">${s.code}</span><div class="grow"><div class="bold">${esc(pickLabel(s))}</div><div class="tiny muted">${SP[s.sp]?SP[s.sp].i:''} ${esc(s.h)} v ${esc(s.a)} · ${mkTitle({sp:s.sp},s)}${s.sc?` · <b class="gold">${s.sc.h}-${s.sc.a}</b>`:''}</div></div><b>${(+s.o).toFixed(2)}</b></div>`).join('')}
  <div class="row small wrap" style="margin-top:6px;justify-content:space-between"><span>${tr('stake')}: <b>${fmt(tk.stake)}</b></span><span>${tr('totalOdds')}: <b class="gold">${(+tk.odds).toFixed(2)}</b></span><span>${tk.status==='open'?tr('possibleWin')+': <b class="green">'+fmt(tk.pot)+'</b>':tr('payout')+': <b class="'+(tk.payout>0?'green':'red')+'">'+fmt(tk.payout)+'</b>'}</span></div>
  <div class="row wrap" style="margin-top:8px;gap:6px"><button class="btn sec sm" onclick="shareTicket('${tk.id}')">✈️ ${tr('share')}</button><button class="btn sec sm" onclick="copyText('${tk.code}')">🔖 ${tr('code')}</button><button class="btn sec sm" onclick="rebet('${tk.id}')">🔁 ${tr('rebet')}</button></div></div>`}
-function shareTicket(id){const tk=S.tickets.find(x=>x.id===id);if(!tk)return;tgOpen(siteUrl()+'#b='+tk.code,`🎫 ${S.settings.site} ${tr('ticket')} ${tk.id} (${tr(tk.status)})\n${selLines(tk.sels)}\n${tr('totalOdds')}: ${(+tk.odds).toFixed(2)} · ${tr('stake')}: ${tk.stake} 🪙\n${tr('bookCode')}: ${tk.code}`)}
+function shareTicket(id){const tk=S.tickets.find(x=>x.id===id);if(!tk)return;tgOpen(siteUrl()+'#b='+tk.code,`🎫 ${brandName()} ${tr('ticket')} ${tk.id} (${tr(tk.status)})\n${selLines(tk.sels)}\n${tr('totalOdds')}: ${(+tk.odds).toFixed(2)} · ${tr('stake')}: ${tk.stake} 🪙\n${tr('bookCode')}: ${tk.code}`)}
 function rebet(id){const tk=S.tickets.find(x=>x.id===id);if(!tk)return;if(loadCodes(tk.code))openSlip()}
 function loginPrompt(){return`<div class="card" style="text-align:center"><div style="font-size:34px">🎫</div><div class="bold" style="margin:6px 0">${tr('loginFirst')}</div><div class="grid2" style="margin-top:10px"><button class="btn" onclick="openAuth('login')">${tr('login')}</button><button class="btn gold" onclick="openAuth('signup')">${tr('signup')} +${fmt(S.settings.welcome)} 🪙</button></div><div class="tiny muted" style="margin-top:8px">${tr('demoCreds')}: 0911000000 / 1234</div></div>`}
 function renderBets(){const u=curUser(),tabs=[['open','⏳ '+tr('open')],['settled','✅ '+tr('settled')],['lead','🏆 '+tr('leaderboard')],['check','🔎 '+tr('check')]];
@@ -820,10 +839,10 @@ function agentReq(id,ok){const ag=curAgent(),r=S.reqs.find(x=>x.id===id);if(!ag|
 function agentRef(){const ag=curAgent();if(!ag)return;const link=siteUrl().split('#')[0].split('?')[0]+'?ref='+ag.id;
  openSheet(sheetHead('🔗 '+tr('refLink'))+`<div class="card small" style="word-break:break-all">${esc(link)}</div><div class="grid2"><button class="btn sec" onclick="copyText(agentRefLink())">📋 ${tr('copy')}</button><button class="btn blue" onclick="agentRefShare()">✈️ Telegram</button></div>`,'ref')}
 function agentRefLink(){const ag=curAgent();return siteUrl().split('#')[0].split('?')[0]+'?ref='+(ag?ag.id:'')}
-function agentRefShare(){const ag=curAgent();if(!ag)return;tgOpen(agentRefLink(),'🎮 '+S.settings.site+' — free-to-play demo (play coins only). Join with my agent code '+ag.id)}
+function agentRefShare(){const ag=curAgent();if(!ag)return;tgOpen(agentRefLink(),'🎮 '+brandName()+' — free-to-play demo (play coins only). Join with my agent code '+ag.id)}
 function agentReport(){const ag=curAgent();if(!ag)return;const d0=dayStart(Date.now()),pl=S.users.filter(u=>u.agent===ag.id),ids=new Set(pl.map(u=>u.id)),tks=S.tickets.filter(x=>ids.has(x.uid)&&x.ts>=d0);
  const given=-sum(S.txns.filter(x=>x.aid===ag.id&&x.type==='agent_give'&&x.ts>=d0).map(x=>x.amt));
- tgOpen(siteUrl(),`📊 ${S.settings.site} — ${tr('report')} ${dateKey(new Date())}\n🧑‍💼 ${ag.name} (${ag.id})\n👥 ${tr('players')}: ${pl.length}\n🎫 ${tr('tickets')}: ${tks.length} · ${tr('staked')}: ${fmt(sum(tks.map(x=>x.stake)))} 🪙\n🪙 ${tr('givenToday')}: ${fmt(given)}\n🏦 ${tr('float')}: ${fmt(ag.float)} · ⭐ ${tr('rewards')}: ${fmt(ag.rewards)}\n(DEMO — play coins only)`)}
+ tgOpen(siteUrl(),`📊 ${brandName()} — ${tr('report')} ${dateKey(new Date())}\n🧑‍💼 ${ag.name} (${ag.id})\n👥 ${tr('players')}: ${pl.length}\n🎫 ${tr('tickets')}: ${tks.length} · ${tr('staked')}: ${fmt(sum(tks.map(x=>x.stake)))} 🪙\n🪙 ${tr('givenToday')}: ${fmt(given)}\n🏦 ${tr('float')}: ${fmt(ag.float)} · ⭐ ${tr('rewards')}: ${fmt(ag.rewards)}\n(DEMO — play coins only)`)}
 /* ================= 80 ADMIN PANEL ================= */
 const ADM={ok:false,tab:'dash',sp:'all',src:'all',q:'',pq:''};
 function adminUnlock(){if(($('admPin').value||'')===String(S.settings.adminPin)){ADM.ok=true;renderAdmin();toast('🔓 '+tr('admin'))}else toast(tr('badPin'),1)}
@@ -967,7 +986,7 @@ async function oddsApiScores(){const key=(S.settings.oddsKey||'').trim(),out=$('
   const c=settleTickets();save();buildPool();log('🏁 '+n+' '+tr('results').toLowerCase()+' · '+c+' '+tr('settledN')+' · '+tr('creditsLeft')+': '+left)}catch(e){log('❌ '+esc(e.message))}}
 function exportProgramme(){const now=Date.now(),res={};for(const k in S.results){const m=findMatch(k);if(m&&!m.demo)res[k]=S.results[k]}
  const ms=S.matches.filter(m=>m.st>now-3*864e5).map(m=>{const ov=S.ov[m.id]||{},rs=S.results[m.id];const o={id:m.id,code:m.code,sport:m.sp,league:m.lg,flag:m.fl,home:m.h,away:m.a,start:new Date(m.st).toISOString(),featured:!!m.feat,suspended:!!ov.susp,mk:ov.mk||m.mk};if(rs){o.status=rs.status;if(rs.score)o.score=rs.score}return o});
- download('programme.json',JSON.stringify({generated:new Date().toISOString(),site:S.settings.site,source:'admin',matches:ms,results:res},null,1),'application/json');toast('⬇️ programme.json · '+ms.length+' '+tr('matches'))}
+ download('programme.json',JSON.stringify({generated:new Date().toISOString(),site:brandName(),source:'admin',matches:ms,results:res},null,1),'application/json');toast('⬇️ programme.json · '+ms.length+' '+tr('matches'))}
 function admFeed(){const G=S.settings;
  $('admBody').innerHTML=`<div class="card"><div class="h2">📂 ${tr('feed')} — programme.json / odds.json</div><div class="tiny muted" style="margin-bottom:8px">${tr('feedHelp')}</div>
  ${FEED_INFO.map(f=>`<div class="list-item small"><span class="grow">${esc(f.u)}</span>${f.err?`<span class="st lost">${esc(f.err)}</span>`:`<span class="st won">${f.n} ${tr('matches')}</span>`}</div>`).join('')||'<div class="muted small">—</div>'}
@@ -981,14 +1000,24 @@ function admFeed(){const G=S.settings;
 /* ---------- settings ---------- */
 function admSettings(){const G=S.settings,f=(id,l,v,t)=>`<div class="field"><label>${l}</label><input id="${id}" type="${t||'number'}" value="${esc(v)}"></div>`;
  $('admBody').innerHTML=`<div class="card"><div class="h2">⚙️ ${tr('settings')}</div>${f('sSite',tr('siteName'),G.site,'text')}<div class="grid2">${f('sWel',tr('welcomeCoins'),G.welcome)}${f('sDaily',tr('dailyFree'),G.daily)}${f('sMin',tr('minStake'),G.minStake)}${f('sMax',tr('maxStake'),G.maxStake)}${f('sPay',tr('maxPayout'),G.maxPayout)}${f('sSel',tr('maxSelS'),G.maxSel)}${f('sMg',tr('margin'),G.margin)}${f('sTax',tr('taxPct'),G.tax)}${f('sJp',tr('jpFee'),G.jpFee)}${f('sPin',tr('adminPin'),G.adminPin,'password')}</div>
- ${f('sTg',tr('telegram'),G.telegram,'text')}${f('sUrl',tr('siteUrl'),G.siteUrl,'text')}${f('sFeeds','Feed files',G.feedUrls,'text')}
+ <div class="grid2"><div class="field"><label>${tr('brandColor')}</label><input id="sCol" type="color" value="${normHex(G.color)||'#10b981'}" style="height:42px;padding:4px"></div><div class="field"><label>${tr('accentColor')}</label><input id="sAcc" type="color" value="${normHex(G.accent)||'#f59e0b'}" style="height:42px;padding:4px"></div></div>${f('sTg',tr('telegram'),G.telegram,'text')}${f('sMail',tr('salesEmail'),G.salesEmail||'','email')}${f('sUrl',tr('siteUrl'),G.siteUrl,'text')}${f('sFeeds','Feed files',G.feedUrls,'text')}
  <label class="row small" style="margin:6px 0"><input id="sBonus" type="checkbox" ${G.bonus?'checked':''} style="width:auto"> ${tr('accaBonus')}</label><label class="row small" style="margin:6px 0 10px"><input id="sDemo" type="checkbox" ${G.demo?'checked':''} style="width:auto"> ${tr('showDemo')}</label>
  <button class="btn block" onclick="admSaveSettings()">💾 ${tr('save')}</button></div>
- <div class="card"><div class="h2">💾 ${tr('backup')}</div><button class="btn sec block" onclick="download('realbet-backup-'+dateKey(new Date())+'.json',JSON.stringify(S),'application/json')">⬇️ ${tr('exportData')}</button><textarea id="bkIn" rows="3" style="margin-top:8px" placeholder="{ ...backup json... }"></textarea><button class="btn sec block" style="margin-top:8px" onclick="importBackup()">⬆️ ${tr('importData')}</button></div>
- <button class="btn red block" onclick="confirmSheet(tr('resetConfirm'),'resetAll()')">♻️ ${tr('resetDemo')}</button>`}
+ ${admLinkCard()}<div class="card"><div class="h2">💾 ${tr('backup')}</div><button class="btn sec block" onclick="download('realbet-backup-'+dateKey(new Date())+'.json',JSON.stringify(S),'application/json')">⬇️ ${tr('exportData')}</button><textarea id="bkIn" rows="3" style="margin-top:8px" placeholder="{ ...backup json... }"></textarea><button class="btn sec block" style="margin-top:8px" onclick="importBackup()">⬆️ ${tr('importData')}</button></div>
+ <button class="btn red block" onclick="confirmSheet(tr('resetConfirm'),'resetAll()')">♻️ ${tr('resetDemo')}</button>`;admLinkMake()}
+function admLinkCard(){return`<div class="card"><div class="h2">🤝 ${tr('demoLink')}</div><div class="tiny muted" style="margin-bottom:8px">${tr('demoLinkHelp')}</div>
+ <div class="field"><label>${tr('prospectBrand')}</label><input id="dlB" placeholder="AcmeBet" oninput="admLinkMake()"></div>
+ <div class="grid3"><div class="field"><label>${tr('brandColor')}</label><input id="dlC" type="color" value="#e11d48" oninput="admLinkMake()" style="height:42px;padding:4px"></div><div class="field"><label>${tr('accentColor')}</label><input id="dlA" type="color" value="#facc15" oninput="admLinkMake()" style="height:42px;padding:4px"></div><div class="field"><label>${tr('language')}</label><select id="dlL" onchange="admLinkMake()"><option value="en">English</option><option value="am">አማርኛ</option></select></div></div>
+ <div id="dlOut" class="small" style="word-break:break-all;background:#0d1526;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px"></div>
+ <div class="grid3"><button class="btn sec sm" onclick="copyText(admLinkMake())">📋 ${tr('copy')}</button><button class="btn blue sm" onclick="admLinkShare()">✈️ Telegram</button><button class="btn sm" onclick="window.open(admLinkMake(),'_blank')">👁️ ${tr('preview')}</button></div></div>`}
+function admLinkMake(){const base=String(S.settings.siteUrl||siteUrl()).split('#')[0].split('?')[0],p=new URLSearchParams();p.set('b2b','1');const v=id=>{const e=$(id);return e?String(e.value||'').trim():''};
+ const b=v('dlB');if(b)p.set('brand',b.slice(0,24));const c=v('dlC');if(c)p.set('color',c.replace('#',''));const a=v('dlA');if(a)p.set('accent',a.replace('#',''));if(v('dlL')==='am')p.set('lang','am');
+ const tg=String(S.settings.telegram||'').replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'');if(tg)p.set('tg',tg);if(S.settings.salesEmail)p.set('email',S.settings.salesEmail);
+ const u=base+'?'+p.toString(),o=$('dlOut');if(o)o.textContent=u;return u}
+function admLinkShare(){const u=admLinkMake(),b=($('dlB')&&$('dlB').value||'').trim()||'your brand';tgOpen(u,tr('demoInvite').replace('{b}',b))}
 function admSaveSettings(){const G=S.settings,n=(id,min,max,d)=>{const v=+$(id).value;return isFinite(v)&&$(id).value!==''?Math.max(min,Math.min(max,v)):d};const pin=$('sPin').value.trim();if(!/^\d{4,8}$/.test(pin))return toast(tr('badPin'),1);const oldMg=G.margin;
- Object.assign(G,{site:$('sSite').value.trim()||'Real-Bet',welcome:n('sWel',0,1e6,1000),daily:n('sDaily',0,1e5,200),minStake:n('sMin',1,1e6,10),maxStake:n('sMax',1,1e8,5000),maxPayout:n('sPay',10,1e9,200000),maxSel:Math.floor(n('sSel',1,50,30)),margin:n('sMg',0,30,7),tax:n('sTax',0,50,0),jpFee:n('sJp',0,1e5,20),adminPin:pin,telegram:$('sTg').value.trim(),siteUrl:$('sUrl').value.trim()||G.siteUrl,feedUrls:$('sFeeds').value.trim(),bonus:$('sBonus').checked,demo:$('sDemo').checked});
- if(oldMg!==G.margin)for(const k in DEMO_CACHE)delete DEMO_CACHE[k];save();buildPool();toast('✅ '+tr('saved'));renderAdmin()}
+ Object.assign(G,{site:$('sSite').value.trim()||'Real-Bet',welcome:n('sWel',0,1e6,1000),daily:n('sDaily',0,1e5,200),minStake:n('sMin',1,1e6,10),maxStake:n('sMax',1,1e8,5000),maxPayout:n('sPay',10,1e9,200000),maxSel:Math.floor(n('sSel',1,50,30)),margin:n('sMg',0,30,7),tax:n('sTax',0,50,0),jpFee:n('sJp',0,1e5,20),adminPin:pin,telegram:$('sTg').value.trim(),siteUrl:$('sUrl').value.trim()||G.siteUrl,color:normHex($('sCol').value)==='#10b981'?'':normHex($('sCol').value),accent:normHex($('sAcc').value)==='#f59e0b'?'':normHex($('sAcc').value),salesEmail:($('sMail').value||'').trim().slice(0,80),feedUrls:$('sFeeds').value.trim(),bonus:$('sBonus').checked,demo:$('sDemo').checked});
+ if(oldMg!==G.margin)for(const k in DEMO_CACHE)delete DEMO_CACHE[k];save();buildPool();applyBrand();toast('✅ '+tr('saved'));renderAdmin()}
 function importBackup(){try{const j=JSON.parse($('bkIn').value);if(!j||!j.settings||!Array.isArray(j.users))throw new Error('format');const d=defaults();S=Object.assign(d,j);S.settings=Object.assign(defaults().settings,j.settings);save();buildPool();settleTickets();toast('✅ '+tr('saved'));render()}catch(e){toast('❌ '+e.message,1)}}
 function resetAll(){store.removeItem(KEY);S=defaults();for(const k in DEMO_CACHE)delete DEMO_CACHE[k];JPP={};VR=null;ADM.ok=false;buildPool();save();applyLang();go('sports');toast('♻️ '+tr('resetDone'))}
 /* ================= 90 GAMES (jackpot, virtual, keno, crash, spin) + MORE (tools, about) ================= */
@@ -1092,11 +1121,21 @@ function wSpin(){if(WBUSY)return;const st=Math.floor(WST);if(!minOk(st))return;c
  WROT=WROT+360*5+(((360-th)-cur)%360+360)%360;WBUSY=true;WLAST='';const w=$('wheel');if(w)w.style.transform=`rotate(${WROT}deg)`;const btn=document.querySelector('#gBody .btn.gold');if(btn)btn.disabled=true;
  setTimeout(()=>{WBUSY=false;const mult=WSEG[idx],pay=r2(st*mult);if(pay>0){credit(u,pay,'spin_win','SPIN');WLAST=`🎉 x${mult} → +${fmt(pay)} 🪙`}else WLAST='❌ x0';toast(WLAST);if(gameOn('spin'))renderSpin()},4200)}
 
+/* ---------- B2B operator welcome ---------- */
+function salesTg(){return String(BRAND.tg||S.settings.telegram||'').replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'')}
+function salesEmail(){const e=BRAND.email||S.settings.salesEmail||'';return/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(e)?e:''}
+function b2bWelcome(){const tg=salesTg(),em=salesEmail();
+ openSheet(sheetHead('👋 '+esc(tr('b2bHello').replace('{b}',brandName())),tr('b2bSub'))+`<div class="card"><div class="small" style="line-height:1.6">${tr('b2bIntro')}</div></div>
+ <div class="grid3" style="margin-bottom:10px"><button class="tile" onclick="demoAs('player')"><span class="ic">👤</span>${tr('player')}<div class="tiny muted">0911000000<br>1234</div></button><button class="tile" onclick="demoAs('agent')"><span class="ic">🧑‍💼</span>${tr('agent')}<div class="tiny muted">AG-1001<br>1111</div></button><button class="tile" onclick="demoAs('admin')"><span class="ic">🔐</span>Admin<div class="tiny muted">PIN<br>1234</div></button></div>
+ <div class="notice">🧭 ${tr('b2bTour')}</div>
+ ${tg?`<a class="btn blue block" style="text-decoration:none;margin-bottom:8px" href="https://t.me/${tg}" target="_blank" rel="noopener">✈️ ${tr('b2bContact')} · @${esc(tg)}</a>`:''}${em?`<a class="btn sec block" style="text-decoration:none" href="mailto:${esc(em)}?subject=${encodeURIComponent(brandName()+' — Real-Bet platform')}">✉️ ${esc(em)}</a>`:''}`,'b2b')}
+function demoAs(r){closeSheets();if(r==='player'){S.session.player='U1001';save();go('sports');toast('👤 Demo Player · 0911000000')}else if(r==='agent'){S.session.agent='AG-1001';save();go('agent')}else{ADM.ok=true;go('admin')}}
+
 /* ---------- MORE: account, tools, about ---------- */
 let MV='menu';
 function renderMore(){const v=$('view-more');if(MV==='menu'){const u=curUser();
  v.innerHTML=`<div class="card row"><div class="grow"><div class="bold">👤 ${u?esc(u.name):tr('guest')}</div><div class="tiny muted">${u?esc(u.phone)+' · 🪙 '+fmt(u.bal):tr('loginHint')}</div></div><button class="btn sm" onclick="${u?'openWallet()':"openAuth('login')"}">${u?tr('wallet'):tr('login')}</button></div>
- <div class="tiles">${[['👛',tr('wallet'),"openWallet()"],['🔐',tr('admin'),"go('admin')"],['🧠',tr('aiOdds'),"MV='ai';renderMore()"],['📈',tr('rollover'),"MV='roll';renderMore()"],['✅',tr('checklist'),"MV='check';renderMore()"],['🌐',tr('language')+': '+(S.lang==='am'?'አማርኛ':'English'),"toggleLang()"],['📖',tr('about'),"MV='about';renderMore()"],['📲',tr('install'),"MV='install';renderMore()"],['♻️',tr('resetDemo'),"confirmSheet(tr('resetConfirm'),'resetAll()')"]].map(([ic,l,fn])=>`<button class="tile" onclick="${fn}"><span class="ic">${ic}</span>${l}</button>`).join('')}</div>
+ <div class="tiles">${[['👛',tr('wallet'),"openWallet()"],['🔐',tr('admin'),"go('admin')"],['🧠',tr('aiOdds'),"MV='ai';renderMore()"],['📈',tr('rollover'),"MV='roll';renderMore()"],['✅',tr('checklist'),"MV='check';renderMore()"],['🌐',tr('language')+': '+(S.lang==='am'?'አማርኛ':'English'),"toggleLang()"],['📖',tr('about'),"MV='about';renderMore()"],['📲',tr('install'),"MV='install';renderMore()"],['🤝',tr('operatorDemo'),"b2bWelcome()"],['♻️',tr('resetDemo'),"confirmSheet(tr('resetConfirm'),'resetAll()')"]].map(([ic,l,fn])=>`<button class="tile" onclick="${fn}"><span class="ic">${ic}</span>${l}</button>`).join('')}</div>
  <div class="notice" style="margin-top:12px">⚖️ <b>${tr('legal')}:</b> ${tr('legalText')}</div>`;return}
  const back=`<button class="btn sec sm" style="margin-bottom:10px" onclick="MV='menu';renderMore()">← ${tr('back')}</button>`;
  v.innerHTML=back+({ai:aiHtml,roll:rollHtml,check:checkHtml,about:aboutHtml,install:()=>`<div class="card"><div class="h2">📲 ${tr('install')}</div><div class="small">${tr('installHelp')}</div></div>`}[MV]||(()=>''))();if(MV==='ai')aiCalc();if(MV==='roll')rollCalc()}
@@ -1125,11 +1164,15 @@ function aboutHtml(){return`<div class="card"><div class="h2">📖 ${tr('about')
  <div class="card"><div class="h2">👥 ${tr('rolesTitle')}</div><div class="small" style="line-height:1.7">👤 Player: <b>0911000000 / 1234</b><br>🧑‍💼 Agent: <b>AG-1001 / 1111</b><br>🔐 Admin PIN: <b>1234</b> (change it in Settings)</div><div class="tiny muted" style="margin-top:6px">In this demo, accounts and tickets are saved on this phone only. Fixtures/odds/results are shared through programme.json and odds.json on your website.</div></div>
  <div class="notice">⚖️ <b>${tr('legal')}:</b> ${tr('legalText')}</div>`}
 /* ================= 99 BOOT ================= */
-function handleHash(){const hb=location.hash||'';if(/^#b=/i.test(hb)){const code=hb.replace(/^#b=/i,'');setTimeout(()=>{if(loadCodes(code))openSlip()},250);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
+function handleHash(){const hb=location.hash||'';if(/^#b=/i.test(hb)){const code=hb.replace(/^#b=/i,'');setTimeout(()=>{if(loadCodes(code))openSlip()},250);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+ else if(/^#admin$/i.test(hb))setTimeout(()=>go('admin'),150);else if(/^#agent$/i.test(hb))setTimeout(()=>go('agent'),150)}
 function tick(){if(dateKey(new Date())!==POOL_DAY)buildPool();settleTickets();updHeader();updFab();const ae=document.activeElement,typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);if(typing||sheetKind)return;
  if(VIEW==='sports')renderSportsList();else if(VIEW==='bets'&&BF!=='check')renderBets();else if(VIEW==='programme'&&PF.tab==='res')renderResults()}
-function boot(){try{const qs=new URLSearchParams(location.search),ref=qs.get('ref');if(ref)REF=ref.toUpperCase().replace(/[^A-Z0-9-]/g,'')}catch(e){}
- buildPool();settleTickets();save();applyLang();go('sports');handleHash();window.addEventListener('hashchange',handleHash);
+function boot(){try{const qs=new URLSearchParams(location.search),ref=qs.get('ref'),g=k=>qs.get(k)||'';if(ref)REF=ref.toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(g('brand'))BRAND.site=g('brand').replace(/[<>"'`]/g,'').trim().slice(0,24);BRAND.color=normHex(g('color'));BRAND.accent=normHex(g('accent'));BRAND.b2b=g('b2b')==='1'?1:0;
+  BRAND.tg=g('tg').replace(/[^A-Za-z0-9_]/g,'').slice(0,32);if(/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(g('email')))BRAND.email=g('email').slice(0,80);if(g('lang')==='am'||g('lang')==='en')S.lang=g('lang')}catch(e){}
+ buildPool();settleTickets();save();applyBrand();applyLang();go('sports');handleHash();window.addEventListener('hashchange',handleHash);
+ if(BRAND.b2b&&!/#b=/i.test(location.hash||''))setTimeout(b2bWelcome,500);
  if(REF&&!curUser())setTimeout(()=>openAuth('signup'),400);
  loadFeeds();setInterval(tick,30000)}
 boot();
