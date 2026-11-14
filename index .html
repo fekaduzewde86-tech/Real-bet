@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Real-Bet v2.0 | Sportsbook, Telebirr/CBE Wallet, Keno, Crash & Admin</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162032;
+      --card-light: #26354d;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --blue: #3b82f6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 145px;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Top Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--card-light);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .logo span { color: var(--gold); }
+    .badge-pill {
+      font-size: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 800;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .wallet-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--card);
+      padding: 6px 11px;
+      border-radius: 20px;
+      border: 1px solid var(--card-light);
+      cursor: pointer;
+    }
+    .balance {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 13.5px;
+    }
+    .deposit-plus {
+      background: var(--accent);
+      color: #000;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .user-chip {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-light);
+      padding: 6px 10px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      padding: 14px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .view.active { display: block; }
+
+    /* Filter Pills */
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--card-light);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* Cards & Boxes */
+    .section-box, .match-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--card-light);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .match-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+    .value-badge {
+      color: var(--accent);
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.15);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+    }
+    .teams {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .ai-insight {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(11, 17, 32, 0.7);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--gold);
+      margin-bottom: 10px;
+    }
+    .odds-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .odds-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 7px;
+    }
+    .odd-btn {
+      background: #0b1120;
+      border: 1px solid var(--card-light);
+      border-radius: 8px;
+      padding: 9px 9px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .odd-btn span:last-child {
+      color: var(--gold);
+      font-weight: 800;
+    }
+    .odd-btn.selected {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+    .odd-btn.selected span:last-child { color: #000; }
+
+    /* Forms & Buttons */
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+      background: #0b1120;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 13px;
+      text-align: center;
+    }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-gold { background: var(--gold); color: #000; }
+    .btn-secondary { background: var(--card-light); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+
+    /* Payment Cards (Telebirr / CBE) */
+    .pay-methods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pay-card {
+      background: #0b1120;
+      border: 2px solid var(--card-light);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .pay-card.active {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .pay-card .pay-title {
+      font-weight: 900;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .pay-card .pay-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .merchant-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px dashed var(--gold);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+
+    /* Keno & Crash */
+    .keno-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .keno-ball {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid var(--card-light);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .keno-ball.picked { background: var(--gold); color: #000; border-color: var(--gold); }
+    .keno-ball.drawn { background: var(--blue); color: #fff; }
+    .keno-ball.hit { background: var(--accent); color: #000; border-color: #fff; font-weight: 900; }
+
+    .crash-screen {
+      background: radial-gradient(circle, #1e293b 0%, #090d16 100%);
+      height: 175px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--card-light);
+      margin: 10px 0;
+    }
+    .multiplier { font-size: 44px; font-weight: 900; color: var(--accent); }
+    .multiplier.crashed { color: var(--danger); }
+
+    /* Sliding Bet Slip Drawer */
+    .betslip-bar {
+      position: fixed;
+      bottom: 62px;
+      left: 0;
+      right: 0;
+      z-index: 95;
+      background: var(--card);
+      border-top: 2px solid var(--accent);
+      padding: 12px 16px;
+      max-width: 700px;
+      margin: 0 auto;
+      display: none;
+      box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.75);
+    }
+    .betslip-bar.show { display: block; }
+    .slip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .slip-items {
+      max-height: 85px;
+      overflow-y: auto;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slip-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.08);
+    }
+    .slip-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .stake-input {
+      width: 95px;
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid var(--card-light);
+      background: #0b1120;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    /* Modal (Login / Sign Up) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      background: var(--card);
+      border: 1px solid var(--card-light);
+      border-radius: 14px;
+      max-width: 400px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--card-light); text-align: left; }
+    th { color: var(--muted); }
+
+    /* Bottom Nav (6 Tabs) */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 62px;
+      background: #0b1120;
+      border-top: 1px solid var(--card-light);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-icon { font-size: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header>
+    <div class="logo">
+      REAL<span>-BET</span>
+      <span class="badge-pill">LIVE v2.0</span>
+    </div>
+    <div class="header-right">
+      <div class="wallet-btn" onclick="switchView('wallet', document.getElementById('nav-wallet'))">
+        <span class="balance" id="walletDisplay">100.00 ETB</span>
+        <span class="deposit-plus">+</span>
+      </div>
+      <button class="user-chip" id="userHeaderBtn" onclick="openAuthModal()">👤 Login</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: SPORTSBOOK & BOOKING CODE LOADER -->
+  <div id="view-sports" class="view active">
+    <div class="section-box" style="padding:10px 12px;display:flex;gap:8px;align-items:center;">
+      <input type="text" id="bookingCodeInput" placeholder="Have a Booking Code? (e.g. RB-101)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--card-light);background:#0b1120;color:#fff;font-size:12.5px;" />
+      <button class="btn btn-gold" style="flex:0 0 auto;padding:8px 12px;" onclick="loadBookingCode()">Load Code</button>
+    </div>
+
+    <div class="pills">
+      <button class="pill active" onclick="filterMatches('all', this)">🔥 All Matches</button>
+      <button class="pill" onclick="filterMatches('value', this)">✅ Real Bet Top Picks</button>
+      <button class="pill" onclick="filterMatches('fri', this)">📅 Tonight (Fri)</button>
+      <button class="pill" onclick="filterMatches('weekend', this)">🏆 Sat & Sun</button>
+    </div>
+
+    <div id="matchesContainer"></div>
+  </div>
+
+  <!-- VIEW 2: TELEBIRR & CBE WALLET (DEPOSIT / WITHDRAW) -->
+  <div id="view-wallet" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>💳 Deposit Funds (Telebirr / CBE Birr)</span>
+        <span class="value-badge" id="trialBadge">Instant Trial Active</span>
+      </div>
+      <div class="section-sub">Choose your payment method below, transfer to the agent account, and enter your SMS reference.</div>
+
+      <div class="pay-methods">
+        <div class="pay-card active" id="pay-telebirr" onclick="selectPayMethod('Telebirr')">
+          <div class="pay-title" style="color:var(--accent);">📱 telebirr</div>
+          <div class="pay-sub">Instant Mobile Money</div>
+        </div>
+        <div class="pay-card" id="pay-cbe" onclick="selectPayMethod('CBE Birr')">
+          <div class="pay-title" style="color:var(--gold);">🏦 CBE / CBE Birr</div>
+          <div class="pay-sub">Bank Transfer</div>
+        </div>
+      </div>
+
+      <div class="merchant-box" id="merchantInstructions"></div>
+
+      <div class="input-grid">
+        <div class="field">
+          <label>Deposit Amount (ETB)</label>
+          <input type="number" id="depAmount" value="200" min="10" />
+        </div>
+        <div class="field">
+          <label>Your Phone / Reference ID</label>
+          <input type="text" id="depRef" placeholder="e.g. 0911... or TB83920" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="submitDepositRequest(false)">✅ Submit Deposit Request</button>
+        <button class="btn btn-gold" onclick="submitDepositRequest(true)">⚡ Add Instant Trial Bonus (+100 ETB)</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">
+        <span>🏧 Withdraw Winnings</span>
+        <span style="font-size:12px;color:var(--muted);">Fast Payout</span>
+      </div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Amount to Withdraw (ETB)</label>
+          <input type="number" id="wdAmount" value="100" min="50" />
+        </div>
+        <div class="field">
+          <label>Payout Method</label>
+          <select id="wdMethod">
+            <option value="Telebirr">Telebirr</option>
+            <option value="CBE Bank">CBE Bank Account</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Your Receiving Telebirr Phone or CBE Account Number</label>
+        <input type="text" id="wdAccount" placeholder="Enter your 09... phone or 1000... CBE account" />
+      </div>
+      <button class="btn btn-blue" style="width:100%;" onclick="submitWithdrawalRequest()">💸 Request Withdrawal</button>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title"><span>📜 My Wallet Transactions</span></div>
+      <div id="userTxList"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: AI POISSON ENGINE & CHECKLIST -->
+  <div id="view-strategy" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>🧠 Poisson Fair Odds Engine</span>
+        <span class="value-badge">AI Model</span>
+      </div>
+      <div class="section-sub">Enter Expected Goals (λ) to compute exact win probabilities & Fair Odds.</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Home Expected Goals (λ)</label>
+          <input type="number" id="homeLambda" value="1.75" step="0.05" oninput="runPoissonEngine()" />
+        </div>
+        <div class="field">
+          <label>Away Expected Goals (λ)</label>
+          <input type="number" id="awayLambda" value="1.15" step="0.05" oninput="runPoissonEngine()" />
+        </div>
+      </div>
+      <div id="poissonResult" style="background:#0b1120;padding:12px;border-radius:8px;border:1px solid var(--card-light);font-size:12.5px;"></div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">
+        <span>🛡️ Protected 4-Day Rollover Plan</span>
+        <span style="font-size:12px;color:var(--gold);" id="rolloverBulletText">Bullet: 10%</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Day</th><th>Stake</th><th>Odds</th><th>Return</th><th>Banked</th><th>Rule</th></tr>
+        </thead>
+        <tbody id="rolloverTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- VIEW 4: FAST KENO & CRASH -->
+  <div id="view-games" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>🎱 Fast Keno (Pick 1–5 Numbers)</span>
+        <span id="kenoStatus" style="font-size:12px;color:var(--gold);">0 / 5 Picked</span>
+      </div>
+      <div class="keno-grid" id="kenoGrid"></div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Stake (ETB)</label>
+          <input type="number" id="kenoStake" value="10" min="1" />
+        </div>
+        <div class="field">
+          <label>Result</label>
+          <input type="text" id="kenoResultBox" value="Pick numbers & draw" readonly style="color:var(--accent);" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="kenoQuickPick()">⚡ Auto Pick 5</button>
+        <button class="btn btn-secondary" onclick="kenoClear()">Clear</button>
+        <button class="btn btn-primary" onclick="playKenoDraw()">🎱 Draw 10 Balls</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title">
+        <span>🚀 Virtual Crash Multiplier</span>
+        <span class="value-badge">Instant Cashout</span>
+      </div>
+      <div class="crash-screen">
+        <div class="multiplier" id="crashMultiplier">1.00x</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="crashStatusText">Set stake & launch rocket</div>
+      </div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Crash Stake (ETB)</label>
+          <input type="number" id="crashStake" value="10" min="1" />
+        </div>
+        <div class="field">
+          <label>Auto Cashout (x)</label>
+          <input type="number" id="crashAutoTarget" value="1.80" step="0.10" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="crashStartBtn" onclick="startCrashRound()">🚀 Launch</button>
+        <button class="btn btn-gold" id="crashCashoutBtn" onclick="cashoutCrashNow()" disabled>💰 Cash Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 5: MY BETS & TELEGRAM SHARE -->
+  <div id="view-bets" class="view">
+    <div class="section-box">
+      <div class="section-title">
+        <span>📋 My Tickets & Booking Codes</span>
+        <span id="trackerSummary" style="font-size:12px;color:var(--accent);">P/L: +0.00 ETB</span>
+      </div>
+      <div class="section-sub">Share any ticket code to Telegram or WhatsApp with 1 tap.</div>
+      <div id="betHistoryContainer"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 6: OWNER ADMIN PANEL -->
+  <div id="view-admin" class="view">
+    <!-- Admin Lock Screen -->
+    <div class="section-box" id="adminLockBox">
+      <div class="section-title"><span>🔐 Owner Admin Panel</span></div>
+      <div class="section-sub">Enter your Admin PIN to approve player deposits, edit Telebirr/CBE details, and add new matches. (Default PIN: <strong>1234</strong>)</div>
+      <div class="btn-row">
+        <input type="password" id="adminPinInput" placeholder="Enter Admin PIN (1234)" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--card-light);background:#0b1120;color:#fff;" />
+        <button class="btn btn-primary" onclick="unlockAdmin()">Unlock Admin</button>
+      </div>
+    </div>
+
+    <!-- Unlocked Admin Dashboard -->
+    <div id="adminDashboard" style="display:none;">
+      <!-- 1. Pending Deposits & Withdrawals -->
+      <div class="section-box">
+        <div class="section-title">
+          <span>💰 Approve Player Deposits & Withdrawals</span>
+          <span class="value-badge" id="pendingCountBadge">0 Pending</span>
+        </div>
+        <div id="adminTxList"></div>
+      </div>
+
+      <!-- 2. Manage Players & Balances -->
+      <div class="section-box">
+        <div class="section-title"><span>👥 Registered Players & Balances</span></div>
+        <div id="adminPlayersList"></div>
+      </div>
+
+      <!-- 3. Add New Match to Sportsbook -->
+      <div class="section-box">
+        <div class="section-title"><span>⚽ Add New Football Match & Odds</span></div>
+        <div class="input-grid">
+          <div class="field"><label>Home Team</label><input type="text" id="admHome" placeholder="e.g. Arsenal" /></div>
+          <div class="field"><label>Away Team</label><input type="text" id="admAway" placeholder="e.g. Chelsea" /></div>
+        </div>
+        <div class="input-grid">
+          <div class="field"><label>League & Kickoff</label><input type="text" id="admLeague" placeholder="Premier League · 20:00" /></div>
+          <div class="field"><label>AI Tip / Insight</label><input type="text" id="admInsight" placeholder="Strong home xG & form" /></div>
+        </div>
+        <div class="input-grid">
+          <div class="field"><label>Home Win (1)</label><input type="number" id="admOdd1" value="1.85" step="0.05" /></div>
+          <div class="field"><label>Draw (X)</label><input type="number" id="admOddX" value="3.60" step="0.05" /></div>
+          <div class="field"><label>Away Win (2)</label><input type="number" id="admOdd2" value="4.20" step="0.05" /></div>
+          <div class="field"><label>BTTS Yes</label><input type="number" id="admOddBTTS" value="1.72" step="0.05" /></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="adminAddMatch()">+ Publish Match to Sportsbook</button>
+      </div>
+
+      <!-- 4. Payment & House Settings -->
+      <div class="section-box">
+        <div class="section-title"><span>⚙️ Telebirr, CBE & House Settings</span></div>
+        <div class="input-grid">
+          <div class="field"><label>Your Telebirr Merchant/Phone Number</label><input type="text" id="cfgTelebirr" /></div>
+          <div class="field"><label>Your CBE Account Number & Name</label><input type="text" id="cfgCBE" /></div>
+        </div>
+        <div class="input-grid">
+          <div class="field"><label>New Player Free Trial Bonus (ETB)</label><input type="number" id="cfgBonus" value="100" /></div>
+          <div class="field"><label>Admin PIN</label><input type="text" id="cfgPin" value="1234" /></div>
+        </div>
+        <button class="btn btn-gold" style="width:100%;" onclick="saveAdminSettings()">💾 Save Payment & House Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDING BET SLIP DRAWER -->
+  <div class="betslip-bar" id="betslipDrawer">
+    <div class="slip-header">
+      <span id="slipCountTitle">Ticket (0 Selections)</span>
+      <span style="color:var(--gold);" id="slipTotalOdds">Odds: 1.00</span>
+    </div>
+    <div class="slip-items" id="slipItemsList"></div>
+    <div class="slip-controls">
+      <input type="number" class="stake-input" id="slipStakeInput" value="20" min="1" oninput="updateSlipReturn()" />
+      <button class="btn btn-primary" style="flex:1;" id="placeBetBtn" onclick="placeSportsBet()">Place Bet</button>
+    </div>
+  </div>
+
+  <!-- PLAYER LOGIN / REGISTER MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <div class="section-title">
+        <span>👤 Player Account (Login / Sign Up)</span>
+        <button onclick="closeAuthModal()" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div class="section-sub">Enter your phone number & name to create your player wallet or sign in.</div>
+      <div class="field">
+        <label>Player Name / Username</label>
+        <input type="text" id="authName" placeholder="e.g. Abebe / Fekadu" />
+      </div>
+      <div class="field">
+        <label>Phone Number (Telebirr / Mobile)</label>
+        <input type="tel" id="authPhone" placeholder="e.g. 0911223344" />
+      </div>
+      <div class="field">
+        <label>4-Digit PIN</label>
+        <input type="password" id="authPin" placeholder="1234" maxlength="6" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:6px;" onclick="handlePlayerAuth()">🚀 Login / Register Account</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (6 TABS) -->
+  <nav>
+    <button class="nav-btn active" id="nav-sports" onclick="switchView('sports', this)">
+      <span class="nav-icon">⚽</span><span>Sports</span>
+    </button>
+    <button class="nav-btn" id="nav-wallet" onclick="switchView('wallet', this)">
+      <span class="nav-icon">💳</span><span>Wallet</span>
+    </button>
+    <button class="nav-btn" id="nav-games" onclick="switchView('games', this)">
+      <span class="nav-icon">🚀</span><span>Keno/Crash</span>
+    </button>
+    <button class="nav-btn" id="nav-strategy" onclick="switchView('strategy', this)">
+      <span class="nav-icon">🧠</span><span>AI Odds</span>
+    </button>
+    <button class="nav-btn" id="nav-bets" onclick="switchView('bets', this)">
+      <span class="nav-icon">📋</span><span>My Bets</span>
+    </button>
+    <button class="nav-btn" id="nav-admin" onclick="switchView('admin', this)">
+      <span class="nav-icon">🔐</span><span>Admin</span>
+    </button>
+  </nav>
+
+  <script>
+    // --- HOUSE CONFIG & MULTI-PLAYER DATABASE ---
+    let houseConfig = JSON.parse(localStorage.getItem("rb_house_config") || "null") || {
+      telebirr: "0911-00-00-00 (Real-Bet Agent)",
+      cbe: "1000123456789 (Real-Bet Sports)",
+      welcomeBonus: 100,
+      adminPin: "1234"
+    };
+
+    let playersDB = JSON.parse(localStorage.getItem("rb_players_db") || "null") || [
+      { phone: "0911000000", name: "Demo Player", pin: "1234", balance: 1000.00 }
+    ];
+
+    let currentUserPhone = localStorage.getItem("rb_current_user") || "0911000000";
+
+    let transactionsDB = JSON.parse(localStorage.getItem("rb_tx_db") || "null") || [
+      { id: "TX-901", phone: "0911000000", name: "Demo Player", type: "Deposit", method: "Telebirr", amount: 500, ref: "TB382910", status: "Approved", date: "Today" }
+    ];
+
+    let defaultFixtures = [
+      {
+        id: "m1", day: "fri", isValue: true,
+        league: "UEFA Nations League · Group A2", time: "Tonight 22:45 EAT",
+        home: "Netherlands", away: "Greece", score: "9.0/10 Green Light",
+        insight: "Both tied top on 8 pts. BTTS landed in 4/4 Netherlands games.",
+        odds: { "1 (Home)": 1.52, "X (Draw)": 4.40, "2 (Away)": 5.80 },
+        extraOdds: { "BTTS: Yes (TOP PICK)": 1.70, "Over 1.5 Goals": 1.45 }
+      },
+      {
+        id: "m2", day: "fri", isValue: true,
+        league: "UEFA Nations League · Group C3", time: "Tonight 22:45 EAT",
+        home: "Slovakia", away: "Faroe Islands", score: "9.0/10 Green Light",
+        insight: "Slovakia leads group (10 pts, WWDW) and dominates at home.",
+        odds: { "1 (Slovakia)": 1.36, "X (Draw)": 4.80, "2 (Faroe)": 8.50 },
+        extraOdds: { "Slovakia & Under 4.5": 1.68, "Over 1.5 Goals": 1.33 }
+      },
+      {
+        id: "m3", day: "fri", isValue: true,
+        league: "UEFA Nations League · Group E", time: "Tonight 22:45 EAT",
+        home: "Slovenia", away: "Switzerland", score: "8.0/10 Green Light",
+        insight: "Switzerland is 4-0-0 (12 pts). Away DNB or Over 1.5 is strong.",
+        odds: { "1 (Slovenia)": 5.25, "X (Draw)": 3.45, "2 (Swiss)": 1.67 },
+        extraOdds: { "Swiss Draw No Bet": 1.30, "Over 1.5 Goals": 1.52 }
+      },
+      {
+        id: "m5", day: "weekend", isValue: true,
+        league: "UEFA Nations League · Sat Nov 14", time: "Sat 22:45 EAT",
+        home: "Portugal", away: "Denmark", score: "9.0/10 Day 2 Anchor",
+        insight: "Portugal is 4/4 (12 pts) in Group D. Top Saturday anchor.",
+        odds: { "1 (Portugal)": 1.50, "X (Draw)": 4.50, "2 (Denmark)": 5.25 },
+        extraOdds: { "Portugal & Over 1.5": 1.75, "Over 2.5 Goals": 1.72 }
+      },
+      {
+        id: "m7", day: "weekend", isValue: true,
+        league: "UEFA Nations League · Sun Nov 15", time: "Sun 22:45 EAT",
+        home: "Spain", away: "England", score: "9.0/10 Day 3 Pick",
+        insight: "Reverse fixture ended 3-2. High-scoring battle for 1st place.",
+        odds: { "1 (Spain)": 1.67, "X (Draw)": 3.80, "2 (England)": 4.75 },
+        extraOdds: { "BTTS: Yes (TOP PICK)": 1.62, "Over 2.5 Goals": 2.05 }
+      }
+    ];
+
+    let fixtures = JSON.parse(localStorage.getItem("rb_fixtures_db") || "null") || defaultFixtures;
+
+    let savedBets = JSON.parse(localStorage.getItem("rb_saved_bets") || "null") || [
+      {
+        id: 101, code: "RB-101", player: "Demo Player",
+        title: "Netherlands vs Greece (BTTS: Yes (TOP PICK))",
+        odds: 1.70, stake: 30, status: "Pending", date: "Fri Nov 13 · 22:45",
+        selections: [{ matchId: "m1", matchTitle: "Netherlands vs Greece", market: "BTTS: Yes (TOP PICK)", odd: 1.70 }]
+      },
+      {
+        id: 102, code: "RB-102", player: "Demo Player",
+        title: "Slovakia vs Faroe Islands (1 (Slovakia)) + Netherlands vs Greece (Over 1.5 Goals)",
+        odds: 1.97, stake: 20, status: "Pending", date: "Fri Nov 13 · 22:45",
+        selections: [
+          { matchId: "m2", matchTitle: "Slovakia vs Faroe Islands", market: "1 (Slovakia)", odd: 1.36 },
+          { matchId: "m1", matchTitle: "Netherlands vs Greece", market: "Over 1.5 Goals", odd: 1.45 }
+        ]
+      }
+    ];
+
+    let activeSlip = [];
+    let currentFilter = "all";
+    let selectedPayMethod = "Telebirr";
+    let adminUnlocked = false;
+
+    function getCurrentPlayer() {
+      let p = playersDB.find(u => u.phone === currentUserPhone);
+      if (!p) {
+        p = playersDB[0];
+        currentUserPhone = p.phone;
+      }
+      return p;
+    }
+
+    function saveAllState() {
+      localStorage.setItem("rb_house_config", JSON.stringify(houseConfig));
+      localStorage.setItem("rb_players_db", JSON.stringify(playersDB));
+      localStorage.setItem("rb_current_user", currentUserPhone);
+      localStorage.setItem("rb_tx_db", JSON.stringify(transactionsDB));
+      localStorage.setItem("rb_fixtures_db", JSON.stringify(fixtures));
+      localStorage.setItem("rb_saved_bets", JSON.stringify(savedBets));
+    }
+
+    function updateHeaderUI() {
+      const p = getCurrentPlayer();
+      document.getElementById("walletDisplay").textContent = p.balance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + " ETB";
+      document.getElementById("userHeaderBtn").textContent = "👤 " + p.name.split(" ")[0];
+      saveAllState();
+      renderRolloverTable();
+      renderWalletView();
+      if (adminUnlocked) renderAdminDashboard();
+    }
+
+    function switchView(viewName, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + viewName).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (viewName === "wallet") renderWalletView();
+      if (viewName === "admin" && adminUnlocked) renderAdminDashboard();
+    }
+
+    // --- PLAYER LOGIN / SIGN UP ---
+    function openAuthModal() { document.getElementById("authModal").classList.add("show"); }
+    function closeAuthModal() { document.getElementById("authModal").classList.remove("show"); }
+
+    function handlePlayerAuth() {
+      const name = document.getElementById("authName").value.trim() || "Player";
+      const phone = document.getElementById("authPhone").value.trim();
+      const pin = document.getElementById("authPin").value.trim() || "1234";
+      if (!phone) { alert("Please enter your phone number."); return; }
+
+      let existing = playersDB.find(u => u.phone === phone);
+      if (existing) {
+        currentUserPhone = existing.phone;
+        alert(`Welcome back, ${existing.name}! Balance: ${existing.balance.toFixed(2)} ETB`);
+      } else {
+        const bonus = parseFloat(houseConfig.welcomeBonus) || 100;
+        const newPlayer = { phone, name, pin, balance: bonus };
+        playersDB.push(newPlayer);
+        currentUserPhone = phone;
+        alert(`Account created for ${name}! You received a ${bonus.toFixed(2)} ETB Trial Welcome Bonus.`);
+      }
+      closeAuthModal();
+      updateHeaderUI();
+    }
+
+    // --- TELEBIRR & CBE WALLET ---
+    function selectPayMethod(method) {
+      selectedPayMethod = method;
+      document.getElementById("pay-telebirr").classList.toggle("active", method === "Telebirr");
+      document.getElementById("pay-cbe").classList.toggle("active", method === "CBE Birr");
+      renderWalletView();
+    }
+
+    function renderWalletView() {
+      const box = document.getElementById("merchantInstructions");
+      if (selectedPayMethod === "Telebirr") {
+        box.innerHTML = `📲 <strong>Send Telebirr to:</strong> <span style="color:var(--gold);font-weight:900;">${houseConfig.telebirr}</span><br>Then enter the amount & SMS Transaction Reference below.`;
+      } else {
+        box.innerHTML = `🏦 <strong>Transfer via CBE / CBE Birr to:</strong> <span style="color:var(--gold);font-weight:900;">${houseConfig.cbe}</span><br>Then enter the amount & Bank Reference below.`;
+      }
+
+      const p = getCurrentPlayer();
+      const myTxs = transactionsDB.filter(t => t.phone === p.phone);
+      const listEl = document.getElementById("userTxList");
+      if (myTxs.length === 0) {
+        listEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">No transactions yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = myTxs.map(t => {
+        const col = t.status === "Approved" ? "var(--accent)" : (t.status === "Rejected" ? "var(--danger)" : "var(--gold)");
+        return `
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--card-light);font-size:12px;">
+            <span><strong>${t.type} (${t.method})</strong> · ${t.amount.toFixed(2)} ETB <span style="color:var(--muted);">(${t.ref})</span></span>
+            <span style="color:${col};font-weight:800;">${t.status}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function submitDepositRequest(isInstantTrial) {
+      const p = getCurrentPlayer();
+      if (isInstantTrial) {
+        p.balance += 100;
+        transactionsDB.unshift({
+          id: "TX-" + Math.floor(1000 + Math.random() * 9000),
+          phone: p.phone, name: p.name, type: "Trial Top-Up", method: "Instant Demo",
+          amount: 100, ref: "TRIAL-BONUS", status: "Approved", date: "Just Now"
+        });
+        updateHeaderUI();
+        alert("+100.00 ETB Trial Bonus added to your wallet immediately!");
+        return;
+      }
+
+      const amount = parseFloat(document.getElementById("depAmount").value) || 0;
+      const ref = document.getElementById("depRef").value.trim() || "REF-PENDING";
+      if (amount < 10) { alert("Minimum deposit is 10 ETB."); return; }
+
+      transactionsDB.unshift({
+        id: "TX-" + Math.floor(1000 + Math.random() * 9000),
+        phone: p.phone, name: p.name, type: "Deposit", method: selectedPayMethod,
+        amount, ref, status: "Pending", date: "Just Now"
+      });
+      document.getElementById("depRef").value = "";
+      updateHeaderUI();
+      alert(`Deposit request (${amount} ETB via ${selectedPayMethod}) submitted! Open the Admin tab to approve it.`);
+    }
+
+    function submitWithdrawalRequest() {
+      const p = getCurrentPlayer();
+      const amount = parseFloat(document.getElementById("wdAmount").value) || 0;
+      const method = document.getElementById("wdMethod").value;
+      const acct = document.getElementById("wdAccount").value.trim();
+      if (amount <= 0 || amount > p.balance) { alert("Insufficient wallet balance!"); return; }
+      if (!acct) { alert("Please enter your receiving Telebirr phone or CBE account number."); return; }
+
+      p.balance -= amount;
+      transactionsDB.unshift({
+        id: "TX-" + Math.floor(1000 + Math.random() * 9000),
+        phone: p.phone, name: p.name, type: "Withdrawal", method,
+        amount, ref: acct, status: "Pending", date: "Just Now"
+      });
+      document.getElementById("wdAccount").value = "";
+      updateHeaderUI();
+      alert(`Withdrawal request for ${amount} ETB to ${method} (${acct}) submitted!`);
+    }
+
+    // --- SPORTSBOOK, BOOKING CODES & TELEGRAM SHARE ---
+    function filterMatches(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderMatches();
+    }
+
+    function renderMatches() {
+      const container = document.getElementById("matchesContainer");
+      const list = fixtures.filter(m => {
+        if (currentFilter === "all") return true;
+        if (currentFilter === "value") return m.isValue;
+        return m.day === currentFilter;
+      });
+
+      container.innerHTML = list.map(m => {
+        const mainButtons = Object.entries(m.odds).map(([label, odd]) => {
+          const key = `${m.id}_${label}`;
+          const isSel = activeSlip.some(s => s.key === key);
+          return `<button class="odd-btn ${isSel ? 'selected' : ''}" onclick="toggleSelection('${m.id}', '${m.home} vs ${m.away}', '${label}', ${odd})">
+            <span>${label}</span><span>${Number(odd).toFixed(2)}</span>
+          </button>`;
+        }).join("");
+
+        const extraButtons = Object.entries(m.extraOdds || {}).map(([label, odd]) => {
+          const key = `${m.id}_${label}`;
+          const isSel = activeSlip.some(s => s.key === key);
+          return `<button class="odd-btn ${isSel ? 'selected' : ''}" onclick="toggleSelection('${m.id}', '${m.home} vs ${m.away}', '${label}', ${odd})">
+            <span>${label}</span><span>${Number(odd).toFixed(2)}</span>
+          </button>`;
+        }).join("");
+
+        return `
+          <div class="match-card">
+            <div class="match-meta">
+              <span>${m.league} · ${m.time}</span>
+              <span class="value-badge">✅ ${m.score}</span>
+            </div>
+            <div class="teams">${m.home} vs ${m.away}</div>
+            <div class="ai-insight">💡 <strong>Real Bet Read:</strong> ${m.insight}</div>
+            <div class="odds-row">${mainButtons}</div>
+            ${extraButtons ? `<div class="odds-row-2">${extraButtons}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleSelection(matchId, matchTitle, market, odd) {
+      const key = `${matchId}_${market}`;
+      const existingIdx = activeSlip.findIndex(s => s.key === key);
+      if (existingIdx > -1) {
+        activeSlip.splice(existingIdx, 1);
+      } else {
+        activeSlip = activeSlip.filter(s => s.matchId !== matchId);
+        if (activeSlip.length >= 3) {
+          alert("Real Bet Rule: Max 3 selections per ticket!");
+          return;
+        }
+        activeSlip.push({ key, matchId, matchTitle, market, odd: parseFloat(odd) });
+      }
+      renderMatches();
+      updateSlipDrawer();
+    }
+
+    function updateSlipDrawer() {
+      const drawer = document.getElementById("betslipDrawer");
+      if (activeSlip.length === 0) {
+        drawer.classList.remove("show");
+        return;
+      }
+      drawer.classList.add("show");
+      const totalOdds = activeSlip.reduce((acc, s) => acc * s.odd, 1);
+      document.getElementById("slipCountTitle").textContent = `Ticket (${activeSlip.length} Pick${activeSlip.length > 1 ? 's' : ''})`;
+      document.getElementById("slipTotalOdds").textContent = `Odds: ${totalOdds.toFixed(2)}`;
+      document.getElementById("slipItemsList").innerHTML = activeSlip.map(s => `
+        <div class="slip-item">
+          <span><strong>${s.matchTitle}</strong> — ${s.market}</span>
+          <span style="color:var(--gold);font-weight:700;">${s.odd.toFixed(2)}</span>
+        </div>
+      `).join("");
+      updateSlipReturn();
+    }
+
+    function updateSlipReturn() {
+      const stake = parseFloat(document.getElementById("slipStakeInput").value) || 0;
+      const totalOdds = activeSlip.reduce((acc, s) => acc * s.odd, 1);
+      document.getElementById("placeBetBtn").textContent = `Place Bet (Win ${(stake * totalOdds).toFixed(2)})`;
+    }
+
+    function placeSportsBet() {
+      const p = getCurrentPlayer();
+      const stake = parseFloat(document.getElementById("slipStakeInput").value) || 0;
+      if (stake <= 0 || stake > p.balance) {
+        alert("Insufficient balance! Tap Wallet (+) to deposit or claim Trial Bonus.");
+        return;
+      }
+      const totalOdds = activeSlip.reduce((acc, s) => acc * s.odd, 1);
+      const code = "RB-" + Math.floor(100 + Math.random() * 900);
+      const title = activeSlip.map(s => `${s.matchTitle} (${s.market})`).join(" + ");
+
+      p.balance -= stake;
+      savedBets.unshift({
+        id: Date.now(),
+        code,
+        player: p.name,
+        title,
+        odds: parseFloat(totalOdds.toFixed(2)),
+        stake,
+        status: "Pending",
+        date: "Just Now",
+        selections: [...activeSlip]
+      });
+
+      activeSlip = [];
+      updateHeaderUI();
+      renderMatches();
+      updateSlipDrawer();
+      renderBetHistory();
+      alert(`Bet Placed! Your Booking Code is ${code}`);
+    }
+
+    function loadBookingCode() {
+      const code = document.getElementById("bookingCodeInput").value.trim().toUpperCase();
+      const found = savedBets.find(b => (b.code || "").toUpperCase() === code);
+      if (!found || !found.selections) {
+        alert("Booking code not found! Try RB-101 or RB-102.");
+        return;
+      }
+      activeSlip = found.selections.map(s => ({ ...s, key: `${s.matchId}_${s.market}` }));
+      renderMatches();
+      updateSlipDrawer();
+      alert(`Loaded Booking Code ${code} into your bet slip!`);
+    }
+
+    function shareTicketTelegram(code, title, odds, stake) {
+      const text = encodeURIComponent(`🔥 REAL-BET TICKET (${code})\n⚽ Picks: ${title}\n📈 Odds: ${odds.toFixed(2)}\n💰 Stake: ${stake.toFixed(2)} ETB (Potential Win: ${(stake*odds).toFixed(2)} ETB)\n👉 Play here: ${window.location.href}`);
+      window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${text}`, "_blank");
+    }
+
+    // --- MY BETS HISTORY ---
+    function renderBetHistory() {
+      const container = document.getElementById("betHistoryContainer");
+      let netPL = 0;
+
+      container.innerHTML = savedBets.map((b, idx) => {
+        const bCode = b.code || ("RB-" + b.id);
+        let plText = "Pending";
+        let plColor = "var(--gold)";
+        if (b.status === "W") {
+          const prof = b.stake * (b.odds - 1);
+          netPL += prof;
+          plText = `+${prof.toFixed(2)} ETB`;
+          plColor = "var(--accent)";
+        } else if (b.status === "L") {
+          netPL -= b.stake;
+          plText = `-${b.stake.toFixed(2)} ETB`;
+          plColor = "var(--danger)";
+        }
+
+        return `
+          <div class="match-card" style="margin-bottom:10px;">
+            <div class="match-meta">
+              <span><strong>Code: ${bCode}</strong> · ${b.date}</span>
+              <span style="color:${plColor};font-weight:800;">${plText}</span>
+            </div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">${b.title}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted);">
+              <span>Odds: <strong style="color:var(--gold);">${b.odds.toFixed(2)}</strong> · Stake: <strong>${b.stake.toFixed(2)}</strong></span>
+              <div style="display:flex;gap:6px;">
+                <button onclick="shareTicketTelegram('${bCode}', '${b.title.replace(/'/g, "")}', ${b.odds}, ${b.stake})" style="background:var(--blue);color:#fff;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:700;">📲 Share</button>
+                <button onclick="settleBet(${idx}, 'W')" style="background:${b.status==='W'?'var(--accent)':'#0b1120'};color:${b.status==='W'?'#000':'#fff'};border:1px solid var(--card-light);padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:700;">W</button>
+                <button onclick="settleBet(${idx}, 'L')" style="background:${b.status==='L'?'var(--danger)':'#0b1120'};color:#fff;border:1px solid var(--card-light);padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:700;">L</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const sumEl = document.getElementById("trackerSummary");
+      sumEl.textContent = `P/L: ${netPL >= 0 ? "+" : ""}${netPL.toFixed(2)} ETB`;
+      sumEl.style.color = netPL >= 0 ? "var(--accent)" : "var(--danger)";
+    }
+
+    function settleBet(idx, newStatus) {
+      const p = getCurrentPlayer();
+      const bet = savedBets[idx];
+      if (bet.status === newStatus) return;
+      if (bet.status === "W") p.balance -= bet.stake * bet.odds;
+      if (newStatus === "W") p.balance += bet.stake * bet.odds;
+      bet.status = newStatus;
+      updateHeaderUI();
+      renderBetHistory();
+    }
+
+    // --- OWNER ADMIN PANEL ---
+    function unlockAdmin() {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      if (pin !== houseConfig.adminPin) {
+        alert("Incorrect Admin PIN! Default PIN is 1234.");
+        return;
+      }
+      adminUnlocked = true;
+      document.getElementById("adminLockBox").style.display = "none";
+      document.getElementById("adminDashboard").style.display = "block";
+      document.getElementById("cfgTelebirr").value = houseConfig.telebirr;
+      document.getElementById("cfgCBE").value = houseConfig.cbe;
+      document.getElementById("cfgBonus").value = houseConfig.welcomeBonus;
+      document.getElementById("cfgPin").value = houseConfig.adminPin;
+      renderAdminDashboard();
+    }
+
+    function renderAdminDashboard() {
+      const pending = transactionsDB.filter(t => t.status === "Pending");
+      document.getElementById("pendingCountBadge").textContent = `${pending.length} Pending`;
+
+      const txEl = document.getElementById("adminTxList");
+      if (transactionsDB.length === 0) {
+        txEl.innerHTML = `<div style="font-size:12px;color:var(--muted);">No transactions yet.</div>`;
+      } else {
+        txEl.innerHTML = transactionsDB.map((t, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--card-light);font-size:12px;gap:6px;flex-wrap:wrap;">
+            <div>
+              <strong>${t.type}</strong> · ${t.name} (${t.phone})<br>
+              <span style="color:var(--gold);font-weight:800;">${t.amount.toFixed(2)} ETB</span> via ${t.method} · Ref: ${t.ref}
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${t.status === "Pending" ? `
+                <button class="btn btn-primary" style="padding:5px 9px;font-size:11px;" onclick="adminResolveTx(${idx}, 'Approved')">Approve</button>
+                <button class="btn btn-danger" style="padding:5px 9px;font-size:11px;" onclick="adminResolveTx(${idx}, 'Rejected')">Reject</button>
+              ` : `<span style="font-weight:800;color:${t.status==='Approved'?'var(--accent)':'var(--danger)'}">${t.status}</span>`}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const plEl = document.getElementById("adminPlayersList");
+      plEl.innerHTML = playersDB.map((u, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--card-light);font-size:12.5px;">
+          <span><strong>${u.name}</strong> (${u.phone})</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <strong style="color:var(--gold);">${u.balance.toFixed(2)} ETB</strong>
+            <button class="btn btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="adminAdjustBalance(${i})">+/- Balance</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function adminResolveTx(idx, decision) {
+      const tx = transactionsDB[idx];
+      if (tx.status !== "Pending") return;
+      tx.status = decision;
+      const player = playersDB.find(u => u.phone === tx.phone);
+      if (player) {
+        if (tx.type === "Deposit" && decision === "Approved") {
+          player.balance += tx.amount;
+        } else if (tx.type === "Withdrawal" && decision === "Rejected") {
+          player.balance += tx.amount; // Refund rejected withdrawal
+        }
+      }
+      updateHeaderUI();
+    }
+
+    function adminAdjustBalance(pIdx) {
+      const u = playersDB[pIdx];
+      const val = prompt(`Enter new balance in ETB for ${u.name} (${u.phone}):`, u.balance.toFixed(2));
+      if (val !== null && !isNaN(parseFloat(val))) {
+        u.balance = parseFloat(val);
+        updateHeaderUI();
+      }
+    }
+
+    function adminAddMatch() {
+      const home = document.getElementById("admHome").value.trim();
+      const away = document.getElementById("admAway").value.trim();
+      if (!home || !away) { alert("Enter both Home and Away team names."); return; }
+      const league = document.getElementById("admLeague").value.trim() || "Featured Match · Live";
+      const insight = document.getElementById("admInsight").value.trim() || "Verified Real Bet Matchup";
+      const o1 = parseFloat(document.getElementById("admOdd1").value) || 1.80;
+      const oX = parseFloat(document.getElementById("admOddX").value) || 3.50;
+      const o2 = parseFloat(document.getElementById("admOdd2").value) || 4.00;
+      const oBTTS = parseFloat(document.getElementById("admOddBTTS").value) || 1.75;
+
+      fixtures.unshift({
+        id: "m" + Date.now(),
+        day: "fri",
+        isValue: true,
+        league,
+        time: "Upcoming",
+        home,
+        away,
+        score: "Admin Verified",
+        insight,
+        odds: { "1 (Home)": o1, "X (Draw)": oX, "2 (Away)": o2 },
+        extraOdds: { "BTTS: Yes": oBTTS, "Over 1.5 Goals": 1.38 }
+      });
+
+      document.getElementById("admHome").value = "";
+      document.getElementById("admAway").value = "";
+      saveAllState();
+      renderMatches();
+      alert(`Added ${home} vs ${away} to the live Sportsbook!`);
+    }
+
+    function saveAdminSettings() {
+      houseConfig.telebirr = document.getElementById("cfgTelebirr").value.trim() || houseConfig.telebirr;
+      houseConfig.cbe = document.getElementById("cfgCBE").value.trim() || houseConfig.cbe;
+      houseConfig.welcomeBonus = parseFloat(document.getElementById("cfgBonus").value) || 100;
+      houseConfig.adminPin = document.getElementById("cfgPin").value.trim() || "1234";
+      updateHeaderUI();
+      alert("Telebirr, CBE, and House settings saved!");
+    }
+
+    // --- POISSON ENGINE & ROLLOVER ---
+    function factorial(n) { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
+    function poissonProb(actual, lambda) { return (Math.exp(-lambda) * Math.pow(lambda, actual)) / factorial(actual); }
+    function runPoissonEngine() {
+      const hL = parseFloat(document.getElementById("homeLambda").value) || 1.5;
+      const aL = parseFloat(document.getElementById("awayLambda").value) || 1.2;
+      let hw = 0, dr = 0, aw = 0, btts = 0;
+      for (let h = 0; h <= 8; h++) {
+        for (let a = 0; a <= 8; a++) {
+          const p = poissonProb(h, hL) * poissonProb(a, aL);
+          if (h > a) hw += p; else if (h === a) dr += p; else aw += p;
+          if (h > 0 && a > 0) btts += p;
+        }
+      }
+      document.getElementById("poissonResult").innerHTML = `
+        <div style="display:flex;justify-content:space-around;text-align:center;">
+          <div><span style="color:var(--muted);font-size:11px;">Home Win</span><br><strong style="color:var(--accent);">${(hw*100).toFixed(1)}%</strong> (${(1/hw).toFixed(2)})</div>
+          <div><span style="color:var(--muted);font-size:11px;">Draw</span><br><strong>${(dr*100).toFixed(1)}%</strong> (${(1/dr).toFixed(2)})</div>
+          <div><span style="color:var(--muted);font-size:11px;">Away Win</span><br><strong style="color:var(--gold);">${(aw*100).toFixed(1)}%</strong> (${(1/aw).toFixed(2)})</div>
+          <div><span style="color:var(--muted);font-size:11px;">BTTS Yes</span><br><strong style="color:var(--accent);">${(btts*100).toFixed(1)}%</strong> (${(1/btts).toFixed(2)})</div>
+        </div>
+      `;
+    }
+
+    function renderRolloverTable() {
+      const p = getCurrentPlayer();
+      const bullet = Math.max(10, p.balance * 0.10);
+      document.getElementById("rolloverBulletText").textContent = `10% Bullet = ${bullet.toFixed(0)} ETB`;
+      const odds = 1.95;
+      const d1 = bullet * odds;
+      const d2 = d1 * odds;
+      const d3Stake = d2 - bullet;
+      const d3 = d3Stake * odds;
+      const d3Bank = d3 * 0.25;
+      const d4Stake = d3 - d3Bank;
+      const d4 = d4Stake * odds;
+
+      const rows = [
+        ["Day 1", bullet, odds, d1, 0, "Roll full return"],
+        ["Day 2", d1, odds, d2, bullet, "Withdraw Day 1 stake!"],
+        ["Day 3", d3Stake, odds, d3, d3Bank, "100% Risk-Free"],
+        ["Day 4", d4Stake, odds, d4, d4, "Cash out all profit!"]
+      ];
+      document.getElementById("rolloverTableBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td>${r[1].toFixed(1)}</td>
+          <td>${r[2].toFixed(2)}</td>
+          <td><strong>${r[3].toFixed(1)}</strong></td>
+          <td style="color:var(--accent);font-weight:700;">+${r[4].toFixed(1)}</td>
+          <td style="color:var(--muted);">${r[5]}</td>
+        </tr>
+      `).join("");
+    }
+
+    // --- KENO & CRASH ---
+    let kenoPicked = [];
+    function initKenoGrid() {
+      let html = "";
+      for (let i = 1; i <= 40; i++) html += `<button class="keno-ball" id="kball-${i}" onclick="toggleKenoBall(${i})">${i}</button>`;
+      document.getElementById("kenoGrid").innerHTML = html;
+    }
+    function toggleKenoBall(n) {
+      document.querySelectorAll(".keno-ball").forEach(b => b.classList.remove("drawn", "hit"));
+      const idx = kenoPicked.indexOf(n);
+      if (idx > -1) { kenoPicked.splice(idx, 1); document.getElementById("kball-"+n).classList.remove("picked"); }
+      else if (kenoPicked.length < 5) { kenoPicked.push(n); document.getElementById("kball-"+n).classList.add("picked"); }
+      document.getElementById("kenoStatus").textContent = `${kenoPicked.length} / 5 Picked`;
+    }
+    function kenoClear() {
+      kenoPicked = [];
+      document.querySelectorAll(".keno-ball").forEach(b => b.className = "keno-ball");
+      document.getElementById("kenoStatus").textContent = "0 / 5 Picked";
+    }
+    function kenoQuickPick() {
+      kenoClear();
+      while (kenoPicked.length < 5) {
+        const n = Math.floor(Math.random() * 40) + 1;
+        if (!kenoPicked.includes(n)) { kenoPicked.push(n); document.getElementById("kball-"+n).classList.add("picked"); }
+      }
+      document.getElementById("kenoStatus").textContent = "5 / 5 Picked";
+    }
+    function playKenoDraw() {
+      const p = getCurrentPlayer();
+      if (kenoPicked.length === 0) { alert("Pick at least 1 number!"); return; }
+      const stake = parseFloat(document.getElementById("kenoStake").value) || 10;
+      if (stake > p.balance) { alert("Insufficient wallet balance!"); return; }
+      document.querySelectorAll(".keno-ball").forEach(b => b.classList.remove("drawn", "hit"));
+      p.balance -= stake;
+
+      const drawn = [];
+      while (drawn.length < 10) {
+        const n = Math.floor(Math.random() * 40) + 1;
+        if (!drawn.includes(n)) drawn.push(n);
+      }
+      let hits = 0;
+      drawn.forEach(n => {
+        const el = document.getElementById("kball-"+n);
+        if (kenoPicked.includes(n)) { el.classList.add("hit"); hits++; } else el.classList.add("drawn");
+      });
+      const payTable = { 1:{1:3.2}, 2:{1:1,2:7.5}, 3:{1:0.5,2:2.5,3:20}, 4:{1:0.5,2:1.5,3:6,4:50}, 5:{2:1,3:3.5,4:18,5:120} };
+      const mult = (payTable[kenoPicked.length] && payTable[kenoPicked.length][hits]) || 0;
+      const win = stake * mult;
+      p.balance += win;
+      updateHeaderUI();
+      document.getElementById("kenoResultBox").value = win > 0 ? `${hits} Hits! Won +${win.toFixed(2)} ETB` : `${hits} Hits — Try again`;
+    }
+
+    let crashTimer = null, currentMult = 1.00, crashPoint = 1.00, activeCrashStake = 0, hasCashedOut = false;
+    function startCrashRound() {
+      if (crashTimer) return;
+      const p = getCurrentPlayer();
+      const stake = parseFloat(document.getElementById("crashStake").value) || 10;
+      if (stake <= 0 || stake > p.balance) { alert("Insufficient balance!"); return; }
+      p.balance -= stake; activeCrashStake = stake; hasCashedOut = false; updateHeaderUI();
+      crashPoint = Math.max(1.01, parseFloat((0.97 / (1 - Math.random())).toFixed(2)));
+      currentMult = 1.00;
+      const multEl = document.getElementById("crashMultiplier");
+      multEl.classList.remove("crashed");
+      document.getElementById("crashStartBtn").disabled = true;
+      document.getElementById("crashCashoutBtn").disabled = false;
+      const autoTarget = parseFloat(document.getElementById("crashAutoTarget").value) || 999;
+
+      crashTimer = setInterval(() => {
+        currentMult += 0.03 * Math.pow(currentMult, 0.65);
+        multEl.textContent = currentMult.toFixed(2) + "x";
+        if (!hasCashedOut && currentMult >= autoTarget && autoTarget <= crashPoint) cashoutCrashNow(autoTarget);
+        if (currentMult >= crashPoint) {
+          clearInterval(crashTimer); crashTimer = null;
+          multEl.textContent = crashPoint.toFixed(2) + "x"; multEl.classList.add("crashed");
+          document.getElementById("crashStartBtn").disabled = false;
+          document.getElementById("crashCashoutBtn").disabled = true;
+          if (!hasCashedOut) document.getElementById("crashStatusText").textContent = `💥 Crashed @ ${crashPoint.toFixed(2)}x`;
+        }
+      }, 65);
+    }
+    function cashoutCrashNow(forcedMult) {
+      if (hasCashedOut || !crashTimer) return;
+      hasCashedOut = true;
+      const p = getCurrentPlayer();
+      const locked = forcedMult || currentMult;
+      const win = activeCrashStake * locked;
+      p.balance += win; updateHeaderUI();
+      document.getElementById("crashCashoutBtn").disabled = true;
+      document.getElementById("crashStatusText").textContent = `✅ Cashed Out @ ${locked.toFixed(2)}x (+${win.toFixed(2)} ETB)`;
+    }
+
+    // INIT
+    initKenoGrid();
+    updateHeaderUI();
+    renderMatches();
+    runPoissonEngine();
+    renderBetHistory();
+  </script>
+</body>
+</html>
