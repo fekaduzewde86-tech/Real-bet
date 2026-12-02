@@ -1,0 +1,21 @@
+# Environment & Secrets
+.env
+.env.*
+*.local
+secrets.json
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Flutter & Android Signing
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+android/key.properties
+android/app/*.jks
+android/app/*.keystore
