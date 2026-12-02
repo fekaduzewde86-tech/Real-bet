@@ -1,0 +1,45 @@
+name: REAL BET - Automated Odds & Poisson Engine Sync
+
+on:
+  # Run automatically every 6 hours (at 00:00, 06:00, 12:00, and 18:00 UTC)
+  schedule:
+    - cron: '0 */6 * * *'
+
+  # Allow manual execution directly from the GitHub Actions tab
+  workflow_dispatch:
+
+jobs:
+  sync-odds-and-predictions:
+    name: Fetch Odds & Calculate Poisson Value Edges
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Check out the repository code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Set up Python environment
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      # 3. Install required Python dependencies
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f engine/requirements.txt ]; then
+            pip install -r engine/requirements.txt
+          else
+            pip install requests supabase scipy numpy python-dotenv
+          fi
+
+      # 4. Run the Poisson Odds Engine & upsert results to Supabase
+      - name: Run Poisson Odds Engine
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FOOTBALL_API_KEY: ${{ secrets.FOOTBALL_API_KEY }}
+        run: |
+          python engine/main.py
