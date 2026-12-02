@@ -1,118 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Real-Bet | Sports, Keno & Virtuals</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-light: #334155;
-      --accent: #10b981;
-      --accent-dark: #059669;
-      --gold: #f59e0b;
-      --danger: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 90px; overflow-x: hidden; }
-
-    /* Header */
-    header {
-      position: sticky; top: 0; z-index: 100;
-      background: #0b1120; border-bottom: 1px solid var(--card-light);
-      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .logo { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; color: var(--accent); }
-    .logo span { color: var(--gold); }
-    .wallet { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 6px 10px; border-radius: 20px; border: 1px solid var(--card-light); }
-    .balance { font-weight: 800; color: var(--gold); font-size: 14px; }
-    .add-funds { background: var(--accent); color: #000; border: none; border-radius: 50%; width: 22px; height: 22px; font-weight: 900; cursor: pointer; }
-
-    /* Container & Views */
-    .view { display: none; padding: 14px; max-width: 600px; margin: 0 auto; }
-    .view.active { display: block; }
-
-    /* Sport Filter Pills */
-    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; }
-    .pill {
-      background: var(--card); color: var(--muted); border: 1px solid var(--card-light);
-      padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
-    }
-    .pill.active { background: var(--accent); color: #000; border-color: var(--accent); }
-
-    /* Match Cards */
-    .match-card {
-      background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px;
-      border: 1px solid var(--card-light);
-    }
-    .match-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
-    .live-badge { color: var(--danger); font-weight: 800; }
-    .teams { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; }
-    .odds-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .odd-btn {
-      background: #0f172a; border: 1px solid var(--card-light); border-radius: 8px;
-      padding: 10px 8px; color: var(--text); display: flex; justify-content: space-between;
-      font-size: 13px; cursor: pointer; transition: 0.15s;
-    }
-    .odd-btn span:last-child { color: var(--gold); font-weight: 800; }
-    .odd-btn.selected { background: var(--accent); color: #000; border-color: var(--accent); }
-    .odd-btn.selected span:last-child { color: #000; }
-
-    /* Bet Slip Drawer */
-    .betslip-bar {
-      position: fixed; bottom: 64px; left: 0; right: 0; z-index: 90;
-      background: var(--card); border-top: 2px solid var(--accent); padding: 12px 16px;
-      max-width: 600px; margin: 0 auto; display: none; box-shadow: 0 -8px 25px rgba(0,0,0,0.6);
-    }
-    .betslip-bar.show { display: block; }
-    .slip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; font-weight: 800; }
-    .slip-controls { display: flex; gap: 8px; align-items: center; }
-    .stake-input {
-      width: 90px; padding: 9px; border-radius: 8px; border: 1px solid var(--card-light);
-      background: #0f172a; color: #fff; font-weight: 700;
-    }
-    .place-btn {
-      flex: 1; background: var(--accent); color: #000; border: none; padding: 10px;
-      border-radius: 8px; font-weight: 900; font-size: 14px; cursor: pointer;
-    }
-
-    /* Keno Styles */
-    .section-box { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--card-light); }
-    .keno-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 12px 0; }
-    .keno-ball {
-      aspect-ratio: 1; border-radius: 8px; background: #0f172a; border: 1px solid var(--card-light);
-      color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer;
-    }
-    .keno-ball.picked { background: var(--gold); color: #000; border-color: var(--gold); }
-    .keno-ball.drawn { background: #3b82f6; color: #fff; border-color: #60a5fa; }
-    .keno-ball.hit { background: var(--accent); color: #000; border-color: #fff; transform: scale(1.06); }
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
-    .btn { flex: 1; padding: 11px; border-radius: 8px; border: none; font-weight: 800; cursor: pointer; font-size: 14px; }
-    .btn-primary { background: var(--accent); color: #000; }
-    .btn-gold { background: var(--gold); color: #000; }
-    .btn-secondary { background: var(--card-light); color: #fff; }
-
-    /* Virtual Games */
-    .crash-screen {
-      background: radial-gradient(circle, #1e293b 0%, #090d16 100%);
-      height: 180px; border-radius: 12px; display: flex; flex-direction: column;
-      justify-content: center; align-items: center; border: 1px solid var(--card-light); margin: 10px 0;
-    }
-    .multiplier { font-size: 44px; font-weight: 900; color: var(--accent); }
-    .multiplier.crashed { color: var(--danger); }
-
-    /* Bottom Navigation */
-    nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 62px;
-      background: #0b1120; border-top: 1px solid var(--card-light);
-      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 100;
-    }
-    .nav-btn {
-      background: none; border: none; color: var(--muted); display: flex;
-      flex-direction: column; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 700; gap: 3px; cursor: pointer;
-    }
-    .nav-btn.active { color: 
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=./realbet.html">
+  <title>MenBet</title>
+  <script>location.replace(new URL('./realbet.html', location.href).href);</script>
+</head>
+<body>
+  <p>Opening Real-Bet… <a href="./realbet.html">Tap here if you are not redirected.</a></p>
+</body>
+</html>
