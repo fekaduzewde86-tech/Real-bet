@@ -1,14 +1,9 @@
-# Render Blueprint for MenBet.
-#
-# This file must sit at the TOP LEVEL of the repo, next to realbet.html.
-# Render reads it, then builds the API service and the database together.
-
 services:
   - type: web
     name: menbet-api
     runtime: python
     plan: free
-    region: frankfurt            # closest free region to Ethiopia
+    region: frankfurt
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn menbet_server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
@@ -20,7 +15,7 @@ services:
           name: menbet-db
           property: connectionString
       - key: OWNER_PIN
-        sync: false              # you type this in Render; it is never in git
+        sync: false
       - key: CORS_ORIGINS
         value: https://fekaduzewde86-tech.github.io
       - key: MAX_UPLOAD_MB
@@ -29,5 +24,6 @@ services:
 databases:
   - name: menbet-db
     plan: free
+    region: frankfurt
     databaseName: menbet
     user: menbet
