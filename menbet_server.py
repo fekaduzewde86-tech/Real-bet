@@ -27,7 +27,6 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from fastapi import APIRouter, Depends
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi import APIRouter, Depends, Form, HTTPException
-from fastapi import APIRouter, Depends, HTTPException
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi import Depends, Header, HTTPException, Request
@@ -1099,19 +1098,22 @@ KENO_DRAWN = 20
 
 # Base paytable, expressed as "multiplier on stake" keyed by [picks][hits].
 # Shape matters more than level: these have the right rough structure (a
-# consolation prize at 10 picks, 0 hits; nothing for near-misses at low picks).
+# every paying hit count returns at least the stake).
 # The level is rescaled at runtime to whatever RTP the house edge asks for.
 KENO_BASE_TABLE: dict[int, dict[int, float]] = {
-    1:  {1: 3.5},
-    2:  {2: 15},
-    3:  {2: 2, 3: 45},
-    4:  {2: 1, 3: 7, 4: 120},
-    5:  {3: 3.5, 4: 22, 5: 500},
-    6:  {3: 2, 4: 6, 5: 80, 6: 1500},
-    7:  {3: 1, 4: 4, 5: 18, 6: 300, 7: 5000},
-    8:  {4: 3, 5: 12, 6: 80, 7: 1000, 8: 15000},
-    9:  {4: 2, 5: 5, 6: 35, 7: 250, 8: 4000, 9: 15000},
-    10: {5: 4, 6: 18, 7: 120, 8: 900, 9: 1500, 10: 50000},
+    # Every paying hit count returns at least the stake, so a "win" is always a
+    # win. The lowest paying row is pinned at 1.00x and the upper rows are solved
+    # so the table hits the target RTP exactly.
+    1:  {1: 2.88},
+    2:  {1: 1.0, 2: 5.66},
+    3:  {1: 1.0, 2: 1.2, 3: 8.82},
+    4:  {2: 1.0, 3: 6.87, 4: 68.67},
+    5:  {2: 1.0, 3: 2.5, 4: 12.5, 5: 137.46},
+    6:  {3: 1.0, 4: 10.78, 5: 53.88, 6: 898.05},
+    7:  {3: 1.0, 4: 4.51, 5: 18.03, 6: 165.28, 7: 1352.28},
+    8:  {4: 1.0, 5: 17.82, 6: 71.29, 7: 653.49, 8: 8911.17},
+    9:  {4: 1.0, 5: 8.46, 6: 28.2, 7: 197.37, 8: 1409.8, 9: 8458.81},
+    10: {4: 1.0, 5: 4.42, 6: 13.25, 7: 73.64, 8: 441.82, 9: 2209.08, 10: 11781.77},
 }
 
 
@@ -1963,6 +1965,50 @@ def paytables(db: Session = Depends(get_db)):
 
         out[game] = entry
     return out
+
+
+@games_router.get("/recent-wins")
+def recent_wins(limit: int = Query(default=8, ge=1, le=20),
+                db: Session = Depends(get_db)):
+    """Real recent wins, for the home-page ticker. Public.
+
+    Named players are masked to `0911***567` - enough for another player to
+    recognise the number as real, not enough to identify anyone. Only genuine
+    payouts are returned; the feed is never seeded with invented winners,
+    because a fake winner on a betting site is a lie to the person reading it.
+    """
+    rows = db.execute(
+        select(LedgerEntry, Player.phone)
+        .join(Player, Player.id == LedgerEntry.account_id)
+        .where(
+            LedgerEntry.account_type == "player",
+            LedgerEntry.reason == "game_round",
+            LedgerEntry.payout_cents > LedgerEntry.stake_cents,   # a real win
+            LedgerEntry.payout_cents > 0,
+        )
+        .order_by(LedgerEntry.id.desc())
+        .limit(limit)
+    ).all()
+
+    out = []
+    for entry, phone in rows:
+        note = entry.note or ""
+        game = note.split(" ")[0] if note else "game"
+        out.append({
+            "phone": mask_phone(phone),
+            "game": game,
+            "won_etb": to_etb(int(entry.payout_cents or 0)),
+            "at": entry.created_at.isoformat() if entry.created_at else None,
+        })
+    return {"wins": out}
+
+
+def mask_phone(phone: str) -> str:
+    """0911365387 -> 0911***387. Keeps it recognisable, not identifying."""
+    digits = "".join(c for c in (phone or "") if c.isdigit())
+    if len(digits) < 7:
+        return "***"
+    return digits[:4] + "***" + digits[-3:]
 
 
 @games_router.get("/stats")
