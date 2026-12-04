@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#0f9d58">
+<title>MenBet — Operator</title>
+<style>
+:root{
+  --bg:#eafaf0; --card:#ffffff; --card2:#f0faf4; --line:#c8e8d6;
+  --gold:#ffbe0b; --gold-dk:#e8a600; --cash:#06c167;
+  --text:#0c1f16; --muted:#5b7a68; --red:#d92d3f;
+  --nav-h:0px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;
+  font-weight:600;-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:30px;
+}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:0}
+.top{
+  position:sticky;top:0;z-index:30;
+  background:linear-gradient(180deg,#0f9d58,#0b7c44);
+  border-bottom:3px solid var(--gold);
+  padding:12px 14px;display:flex;align-items:center;gap:10px;
+  color:#fff;box-shadow:0 3px 18px rgba(11,124,68,.32);
+}
+.top .lg{font-weight:900;font-size:19px;letter-spacing:-.4px}
+.top .lg b{color:var(--gold)}
+.top .sp{flex:1}
+.top .x{background:rgba(255,255,255,.2);border-radius:20px;padding:6px 12px;
+  font-size:12px;font-weight:900;color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px;margin-bottom:11px;box-shadow:0 1px 6px rgba(12,31,22,.06)}
+h2{font-size:17px;font-weight:900;margin:20px 0 10px}
+h3{font-size:15px;font-weight:900;margin:0 0 10px}
+label{display:block;font-size:12.5px;font-weight:800;margin:10px 0 5px 2px}
+input,select{width:100%;padding:12px;border-radius:11px;background:#fff;
+  border:1.5px solid var(--line);color:var(--text);font-size:15px;font-weight:700}
+input:focus,select:focus{outline:none;border-color:var(--cash);
+  box-shadow:0 0 0 3px rgba(6,193,103,.15)}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;font-weight:900;
+  background:var(--gold);color:#231a00;font-size:15.5px;
+  box-shadow:0 2px 8px rgba(255,190,11,.28)}
+.btn:active{background:var(--gold-dk)}
+.btn.sec{background:#fff;color:var(--text);border:1.5px solid var(--line);box-shadow:none}
+.btn.go{background:var(--cash);color:#fff;box-shadow:0 2px 8px rgba(6,193,103,.3)}
+.btn.no{background:var(--red);color:#fff;box-shadow:none}
+.btn.sm{padding:9px 14px;font-size:13px;width:auto;display:inline-block;border-radius:10px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.tiny{font-size:12px}
+.small{font-size:13.5px}
+.green{color:var(--cash);font-weight:900}
+.red{color:var(--red);font-weight:900}
+.gold{color:#b8860b;font-weight:900}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;
+  font-weight:900;background:var(--card2);color:var(--muted);letter-spacing:.3px}
+.pill.p{background:#fff4d6;color:#8a6a00}
+.pill.a{background:#e3fbee;color:#04702f}
+.pill.r{background:#fde8ea;color:#a51c2b}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;padding:9px 15px;border-radius:20px;background:#fff;
+  border:1.5px solid var(--line);color:var(--muted);font-size:13px;font-weight:900}
+.tabs button.on{background:var(--cash);color:#fff;border-color:var(--cash)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+  background:#0c1f16;color:#fff;padding:11px 18px;border-radius:12px;
+  font-size:14px;font-weight:800;z-index:90;max-width:88vw;text-align:center;display:none}
+.toast.show{display:block}
+.toast.ok{background:var(--cash)}
+.toast.err{background:var(--red)}
+.hint{background:#fffbe8;border:1.5px solid #ffe08a;border-radius:12px;
+  padding:11px;font-size:12.5px;font-weight:700;color:#6b5a20;margin-bottom:11px}
+.hint b{color:#4a3d10}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="lg">Men<b>Bet</b></div>
+  <div class="sp"></div>
+  <button class="x" id="lockBtn" onclick="lock()">🔒 Lock</button>
+</div>
+
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===========================================================================
+   MenBet Operator console.
+   One page, four jobs: approve deposits, pay withdrawals, set payment accounts,
+   see the numbers. Deliberately plain — it is in daily use, not a product.
+   =========================================================================== */
+const API = 'https://menbet-api2.onrender.com';
+const PIN_KEY = 'rb_owner_pin';
+let PIN = sessionStorage.getItem(PIN_KEY) || '';
+let TAB = 'deposits';
+let DATA = { deposits: [], withdrawals: [], settings: {}, overview: null };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-US',
+  {minimumFractionDigits:2, maximumFractionDigits:2});
+
+let tt = null;
+function toast(m, k){
+  const t = $('toast'); t.textContent = m;
+  t.className = 'toast show' + (k === 1 ? ' err' : k === 2 ? ' ok' : '');
+  clearTimeout(tt); tt = setTimeout(() => t.className = 'toast', 3200);
+}
+
+async function api(path, opts){
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  if (PIN) headers['X-Owner-Pin'] = PIN;
+  if (opts.json !== undefined){ headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
+  let res;
+  try { res = await fetch(API + path, { ...opts, headers }); }
+  catch(e){ throw new Error('No connection. Check your internet.'); }
+  let body = null; const txt = await res.text();
+  if (txt){ try { body = JSON.parse(txt); } catch(e){ body = {detail: txt}; } }
+  if (!res.ok){
+    let m = (body && (body.detail || body.message)) || ('Error ' + res.status);
+    if (typeof m !== 'string') m = JSON.stringify(m);
+    throw new Error(m);
+  }
+  return body;
+}
+
+function lock(){ PIN=''; sessionStorage.removeItem(PIN_KEY); render(); }
+
+/* ---------------------------------------------------------------- login --- */
+function render(){
+  $('lockBtn').style.display = PIN ? 'block' : 'none';
+  if (!PIN) return renderLogin();
+  renderConsole();
+}
+
+function renderLogin(){
+  $('app').innerHTML = `
+    <div class="card" style="margin-top:20px">
+      <h2 style="margin-top:0">Operator sign-in</h2>
+      <p class="small muted">Enter the owner PIN. It is sent to your own server on each
+        request and never stored on the page.</p>
+      <label>Owner PIN</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••">
+      <button class="btn go" id="go" onclick="signIn()">Unlock</button>
+      <div class="tiny muted" style="margin-top:10px">
+        This is the <b>OWNER_PIN</b> you set in Render's environment, not a player PIN.
+      </div>
+    </div>`;
+  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+}
+
+async function signIn(){
+  const v = ($('pin').value || '').trim();
+  if (!v) return toast('Enter the owner PIN', 1);
+  PIN = v;
+  $('go').disabled = true;
+  try {
+    await api('/api/admin/overview');
+    sessionStorage.setItem(PIN_KEY, PIN);
+    toast('Unlocked', 2);
+    render();
+  } catch(e){
+    PIN = ''; $('go').disabled = false;
+    toast(/401|forbidden|wrong|pin/i.test(e.message) ? 'Wrong owner PIN' : e.message, 1);
+  }
+}
+
+/* -------------------------------------------------------------- console --- */
+function renderConsole(){
+  const tabs = [['deposits','💰 Deposits'],['withdrawals','🏦 Withdrawals'],
+                ['accounts','⚙️ Accounts'],['numbers','📊 Numbers']];
+  $('app').innerHTML = `
+    <div class="tabs">
+      ${tabs.map(([k,l]) => `<button class="${TAB===k?'on':''}" onclick="TAB='${k}';renderConsole()">${l}</button>`).join('')}
+    </div>
+    <div id="body"><div class="card muted">Loading…</div></div>`;
+  load();
+}
+
+async function load(){
+  try {
+    if (TAB === 'deposits'){
+      const r = await api('/api/admin/pending');
+      data = r;
+      $('body').innerHTML = depositsView(r);
+    } else if (TAB === 'withdrawals'){
+      const r = await api('/api/admin/withdrawals');
+      $('body').innerHTML = withdrawalsView(r);
+    } else if (TAB === 'accounts'){
+      const r = await api('/api/admin/settings');
+      DATA.settings = r || {};
+      $('body').innerHTML = accountsView(DATA.settings);
+    } else {
+      const r = await api('/api/admin/overview');
+      DATA.overview = r;
+      $('body').innerHTML = numbersView(r);
+    }
+  } catch(e){
+    $('body').innerHTML = `<div class="card"><div class="red">${esc(e.message)}</div>
+      <button class="btn sec" style="margin-top:10px" onclick="load()">Try again</button></div>`;
+    if (/pin|401|forbidden/i.test(e.message)) lock();
+  }
+}
+
+let data = {};
+
+/* ------------------------------------------------------------- deposits --- */
+function depositsView(r){
+  const rows = r.deposits || [];
+  if (!rows.length) return `<div class="card muted">No deposits waiting for approval.</div>`;
+  return rows.map(d => `
+    <div class="card">
+      <div class="row" style="margin-bottom:6px">
+        <span class="pill p">WAITING</span>
+        <b class="gold" style="margin-left:auto;font-size:17px">ETB ${fmt(d.amount_etb)}</b>
+      </div>
+      <div class="row small"><span class="muted">Player</span>
+        <b style="margin-left:auto">${esc(d.player_phone || d.phone || '')}</b></div>
+      <div class="row small" style="margin-top:4px"><span class="muted">Method</span>
+        <b style="margin-left:auto">${esc(d.method || '')}</b></div>
+      <div class="row small" style="margin-top:4px"><span class="muted">TxID</span>
+        <b style="margin-left:auto;font-family:monospace">${esc(d.txid || '')}</b></div>
+      ${Number(d.bonus_etb) > 0 ? `<div class="row small" style="margin-top:4px">
+        <span class="muted">Bonus</span><b class="gold" style="margin-left:auto">+${fmt(d.bonus_etb)}</b></div>` : ''}
+      <div class="hint" style="margin:10px 0 8px">
+        <b>Check your Telebirr/CBE statement for this TxID before approving.</b>
+        Approving credits the player immediately.
+      </div>
+      <div class="row" style="gap:8px">
+        <button class="btn go" style="flex:1" onclick="decideDeposit('${esc(d.id)}', true)">✓ Approve</button>
+        <button class="btn no" style="flex:1" onclick="decideDeposit('${esc(d.id)}', false)">✕ Reject</button>
+      </div>
+    </div>`).join('');
+}
+
+async function decideDeposit(id, approve){
+  try {
+    const fd = new FormData(); fd.append('approve', approve ? 'true' : 'false');
+    await api(`/api/admin/deposits/${id}/decide`, { method:'POST', body: fd });
+    toast(approve ? 'Deposit approved ✓' : 'Deposit rejected', 2);
+    load();
+  } catch(e){ toast(e.message, 1); }
+}
+
+/* ---------------------------------------------------------- withdrawals --- */
+function withdrawalsView(r){
+  const rows = r.withdrawals || r.items || [];
+  if (!rows.length) return `<div class="card muted">No withdrawals waiting.</div>`;
+  return rows.map(w => `
+    <div class="card">
+      <div class="row" style="margin-bottom:6px">
+        <span class="pill ${w.status==='pending'?'p':w.status==='paid'?'a':'r'}">${esc(String(w.status||'').toUpperCase())}</span>
+        <b class="gold" style="margin-left:auto;font-size:17px">ETB ${fmt(w.amount_etb)}</b>
+      </div>
+      <div class="row small"><span class="muted">Player</span>
+        <b style="margin-left:auto">${esc(w.player_phone || '')}</b></div>
+      <div class="row small" style="margin-top:4px"><span class="muted">Pay to</span>
+        <b style="margin-left:auto">${esc(w.method||'')} ${esc(w.account||'')}</b></div>
+      <div class="row small" style="margin-top:4px"><span class="muted">Holder</span>
+        <b style="margin-left:auto">${esc(w.holder||'')}</b></div>
+      ${w.status === 'pending' ? `
+        <div class="hint" style="margin:10px 0 8px">
+          <b>Send the money first.</b> Only tap Approve after the transfer is done —
+          approving debits the player's balance.
+        </div>
+        <div class="row" style="gap:8px">
+          <button class="btn go" style="flex:1" onclick="decideWithdrawal('${esc(w.id)}', true)">✓ I paid it</button>
+          <button class="btn no" style="flex:1" onclick="decideWithdrawal('${esc(w.id)}', false)">✕ Reject</button>
+        </div>` : ''}
+    </div>`).join('');
+}
+
+async function decideWithdrawal(id, approve){
+  try {
+    const fd = new FormData(); fd.append('approve', approve ? 'true' : 'false');
+    await api(`/api/admin/withdrawals/${id}/decide`, { method:'POST', body: fd });
+    toast(approve ? 'Marked as paid ✓' : 'Withdrawal rejected', 2);
+    load();
+  } catch(e){ toast(e.message, 1); }
+}
+
+/* ------------------------------------------------------------- accounts --- */
+function accountsView(s){
+  const val = k => esc(s[k] || '');
+  return `
+    <div class="hint">
+      <b>These are the accounts players pay into.</b> Whatever you put here appears
+      on the deposit screen immediately. Leave a field blank to hide it.
+    </div>
+
+    <div class="card">
+      <h3>📱 Telebirr</h3>
+      <label>Telebirr number</label>
+      <input id="telebirr_account" value="${val('telebirr_account')}" inputmode="numeric" placeholder="09XXXXXXXX">
+      <label>Name on the account</label>
+      <input id="telebirr_holder" value="${val('telebirr_holder')}" placeholder="Abebe Kebede">
+    </div>
+
+    <div class="card">
+      <h3>🏦 CBE — Commercial Bank of Ethiopia</h3>
+      <label>CBE account number</label>
+      <input id="cbe_account" value="${val('cbe_account')}" inputmode="numeric" placeholder="1000XXXXXXXXX">
+      <label>Name on the account</label>
+      <input id="cbe_holder" value="${val('cbe_holder')}" placeholder="Business name">
+    </div>
+
+    <button class="btn go" id="saveBtn" onclick="saveAccounts()">Save both accounts</button>
+
+    <div class="card" style="margin-top:14px">
+      <h3>🎁 Bonus &amp; limits</h3>
+      <label>First deposit bonus (%)</label>
+      <input id="first_deposit_bonus_pct" value="${val('first_deposit_bonus_pct')}" inputmode="numeric" placeholder="25">
+      <label>Bonus cap (ETB)</label>
+      <input id="bonus_cap_etb" value="${val('bonus_cap_etb')}" inputmode="decimal" placeholder="500">
+      <label>Wagering multiplier (× bonus)</label>
+      <input id="bonus_wager_multiplier" value="${val('bonus_wager_multiplier')}" inputmode="numeric" placeholder="3">
+      <button class="btn sec" style="margin-top:10px" onclick="saveBonus()">Save bonus settings</button>
+    </div>`;
+}
+
+async function saveAccounts(){
+  const keys = ['telebirr_account','telebirr_holder','cbe_account','cbe_holder'];
+  const payload = {};
+  for (const k of keys){
+    const el = $(k);
+    if (el) payload[k] = el.value.trim();
+  }
+  const btn = $('saveBtn'); btn.disabled = true;
+  try {
+    const fd = new FormData(); fd.append('payload', JSON.stringify(payload));
+    const r = await api('/api/admin/settings', { method:'POST', body: fd });
+    toast(`Saved ${r.saved || 0} settings ✓`, 2);
+    load();
+  } catch(e){ toast(e.message, 1); }
+  finally { btn.disabled = false; }
+}
+
+async function saveBonus(){
+  const keys = ['first_deposit_bonus_pct','bonus_cap_etb','bonus_wager_multiplier'];
+  const payload = {};
+  for (const k of keys){ const el = $(k); if (el && el.value.trim() !== '') payload[k] = el.value.trim(); }
+  try {
+    const fd = new FormData(); fd.append('payload', JSON.stringify(payload));
+    await api('/api/admin/settings', { method:'POST', body: fd });
+    toast('Bonus settings saved ✓', 2);
+    load();
+  } catch(e){ toast(e.message, 1); }
+}
+
+/* -------------------------------------------------------------- numbers --- */
+function numbersView(o){
+  const rows = [
+    ['Players', o.players],
+    ['Agents', o.agents],
+    ['Money owed to players', 'ETB ' + fmt(o.player_liability_etb)],
+    ['Agent float held', 'ETB ' + fmt(o.agent_float_etb)],
+    ['Deposits waiting', o.pending_deposits + ' · ETB ' + fmt(o.pending_deposits_etb)],
+    ['Withdrawals waiting', (o.pending_withdrawals ?? '—')],
+    ['Bonus paid so far', 'ETB ' + fmt(o.bonus_paid_total_etb)],
+    ['Bonus still locked', 'ETB ' + fmt(o.bonus_locked_etb)],
+    ['House edge', o.house_edge_pct + '%'],
+  ];
+  const games = o.house_edge_by_game || {};
+  return `
+    <div class="card">
+      ${rows.map(([k,v]) => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line)">
+        <span class="muted">${esc(k)}</span><b style="margin-left:auto">${esc(v)}</b></div>`).join('')}
+    </div>
+    <div class="card">
+      <h3>House edge per game</h3>
+      ${Object.entries(games).map(([g,e]) =>
+        `<div class="row small" style="padding:4px 0">
+          <span class="muted">${esc(g)}</span><b style="margin-left:auto">${esc(e)}%</b></div>`).join('')}
+    </div>
+    <div class="card tiny muted">${esc(o.note || '')}</div>
+    <button class="btn sec" onclick="load()">↻ Refresh</button>`;
+}
+
+render();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64a40ddd9a5ec21',t:'MTc5NjM4MTQ2MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64a40ddd9a5ec21',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
