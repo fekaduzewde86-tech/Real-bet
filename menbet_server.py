@@ -2866,6 +2866,75 @@ def put_settings(
 # --------------------------------------------------------------------------- #
 # Withdrawals
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# Owner: credit or debit a player directly
+# --------------------------------------------------------------------------- #
+class AdjustIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=20)
+    amount_etb: str                      # negative to debit
+    reason: str = Field(default="owner adjustment", max_length=120)
+
+
+@admin_router_main.post("/adjust")
+def adjust_player(
+    body: AdjustIn,
+    _: str = Depends(require_owner),
+    db: Session = Depends(get_db),
+):
+    """Move a player's balance by hand, with a reason, and log it.
+
+    This exists because cash arrives in ways a bank transfer cannot describe: a
+    player hands over notes in a shop, the operator wants to comp a complaint, or
+    a test account needs float. Every such move gets a ledger row, so the books
+    always explain themselves - an unexplained balance change is the first thing
+    an accountant asks about and the first thing a dishonest operator hides
+    behind.
+
+    Debits are refused if they would push the player below zero: silently
+    clamping to zero would let a typo quietly destroy money.
+    """
+
+    phone = norm_phone(body.phone)
+    player = db.scalar(select(Player).where(Player.phone == phone))
+    if not player:
+        raise HTTPException(404, "No player with that phone number")
+
+    try:
+        amount = to_cents(body.amount_etb)
+    except (ValueError, TypeError, ArithmeticError):
+        raise HTTPException(400, "amount_etb must be a number")
+    if amount == 0:
+        raise HTTPException(400, "Amount cannot be zero")
+
+    new_balance = player.balance_cents + amount
+    if new_balance < 0:
+        raise HTTPException(
+            400,
+            f"That would take the balance below zero. "
+            f"Player has {to_etb(player.balance_cents)} ETB.",
+        )
+
+    player.balance_cents = new_balance
+    db.add(LedgerEntry(
+        account_type="player", account_id=player.id,
+        delta_cents=amount,
+        reason="owner_adjust",
+        note=(body.reason or "owner adjustment")[:200],
+        created_at=now(),
+    ))
+    db.commit()
+
+    return {
+        "player_id": player.id,
+        "phone": player.phone,
+        "name": player.name,
+        "changed_etb": to_etb(amount),
+        "balance_etb": to_etb(player.balance_cents),
+        "withdrawable_etb": to_etb(max(0, player.balance_cents - player.bonus_locked_cents)),
+        "note": body.reason,
+    }
+
+
 @admin_router_main.get("/withdrawals")
 def list_withdrawals(
     _: str = Depends(require_owner),
