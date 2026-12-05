@@ -2407,7 +2407,8 @@ async def create_deposit(
     method: str = Form(...),
     amount_etb: str = Form(...),
     txid: str = Form(...),
-    proof: UploadFile | None = File(default=None),
+    # Compulsory: a deposit without a screenshot is a claim, not evidence.
+    proof: UploadFile = File(...),
     sess: dict = Depends(require_player),
     db: Session = Depends(get_db),
 ):
@@ -2440,29 +2441,28 @@ async def create_deposit(
     pct, cap_cents = bonus_config(db)
     bonus_cents = bonus_for(player, cents, pct, cap_cents)
 
+    if proof is None:
+        raise HTTPException(400, "Attach the payment screenshot")
+    if proof.content_type not in ALLOWED:
+        raise HTTPException(400, "Proof must be a JPEG, PNG or WebP image")
+    blob = await proof.read()
+    if not blob:
+        raise HTTPException(400, "Proof image was empty")
+    if len(blob) > MAX_UPLOAD:
+        raise HTTPException(400, f"Proof image must be under {MAX_UPLOAD // (1024*1024)} MB")
+    proof_mime = proof.content_type
+    proof_blob = blob
     proof_path = None
-    proof_mime = None
-    proof_blob = None
-    if proof is not None:
-        if proof.content_type not in ALLOWED:
-            raise HTTPException(400, "Proof must be a JPEG, PNG or WebP image")
-        blob = await proof.read()
-        if len(blob) > MAX_UPLOAD:
-            raise HTTPException(400, f"Proof image must be under {MAX_UPLOAD // (1024*1024)} MB")
-        if not blob:
-            raise HTTPException(400, "Proof image was empty")
-        proof_mime = proof.content_type
-        proof_blob = blob
-        try:
-            STORAGE.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            pass
-        name = f"{uuid.uuid4().hex}{ALLOWED[proof.content_type]}"
-        try:
-            (STORAGE / name).write_bytes(blob)
-            proof_path = name
-        except OSError:
-            proof_path = None      # disk not writable; the DB copy is the source of truth
+    try:
+        STORAGE.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    name = f"{uuid.uuid4().hex}{ALLOWED[proof.content_type]}"
+    try:
+        (STORAGE / name).write_bytes(blob)
+        proof_path = name
+    except OSError:
+        proof_path = None      # disk not writable; the DB copy is the source of truth
 
     deposit = Deposit(
         player_id=player.id,
@@ -2694,6 +2694,83 @@ def agent_ledger(sess: dict = Depends(require_agent), db: Session = Depends(get_
             {"delta_etb": to_etb(e.delta_cents), "reason": e.reason, "ref": e.ref_id}
             for e in rows
         ],
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Agent credit: instant, but capped by the agent's own float
+# --------------------------------------------------------------------------- #
+class AgentCreditIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=20)
+    amount_etb: str
+
+
+@agents_router.post("/agent/credit")
+def agent_credit(
+    body: AgentCreditIn,
+    sess: dict = Depends(require_agent),
+    db: Session = Depends(get_db),
+):
+    """An agent loads credit into a player's account from his own float.
+
+    Why this exists: a customer is standing in the shop. Making him wait for the
+    owner to wake up and approve a deposit loses the sale, so the agent needs to
+    load him on the spot. The safeguard is not approval, it is the float: an
+    agent can only ever move money he has already paid for, so he cannot invent
+    a balance. Two ledger rows are written for one action - the float goes down
+    and the player goes up - which means the books always balance to the cent
+    and a missing birr shows up immediately instead of at month end.
+
+    Deliberately absent: no debit. Agents can hand money in, never take it out;
+    a player cashing out is the owner's decision, not a shop clerk's.
+    """
+
+    agent = db.get(Agent, sess["id"])
+    if not agent:
+        raise HTTPException(404, "Agent not found")
+    if agent.status != "active":
+        raise HTTPException(403, "Agent account is not active")
+
+    phone = norm_phone(body.phone)
+    player = db.scalar(select(Player).where(Player.phone == phone))
+    if not player:
+        raise HTTPException(404, "No player with that phone number")
+    # The ceiling that matters: only players this agent signed up.
+    if player.agent_code != agent.code:
+        raise HTTPException(403, "That player is not registered under your code")
+    if player.status != "active":
+        raise HTTPException(403, "Player account is not active")
+
+    try:
+        cents = to_cents(body.amount_etb)
+    except (ValueError, TypeError, ArithmeticError):
+        raise HTTPException(400, "amount_etb must be a number")
+    if cents <= 0:
+        raise HTTPException(400, "Amount must be more than zero")
+    if cents > agent.float_cents:
+        raise HTTPException(
+            400,
+            f"Not enough float. You have {to_etb(agent.float_cents)} ETB.",
+        )
+
+    agent.float_cents -= cents
+    player.balance_cents += cents
+    db.add(LedgerEntry(
+        account_type="agent", account_id=agent.code, delta_cents=-cents,
+        reason="agent_credit_out", ref_id=player.id,
+        note=f"loaded {to_etb(cents)} ETB into {player.name} ({player.phone})",
+    ))
+    db.add(LedgerEntry(
+        account_type="player", account_id=player.id, delta_cents=cents,
+        reason="agent_credit", ref_id=agent.code,
+        note=f"credited by agent {agent.name} ({agent.code})",
+    ))
+    db.commit()
+
+    return {
+        "player": player.name, "phone": player.phone,
+        "player_balance_etb": to_etb(player.balance_cents),
+        "agent_float_etb": to_etb(agent.float_cents),
     }
 
 
