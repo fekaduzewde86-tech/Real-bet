@@ -196,9 +196,189 @@ async function signIn(){
   }
 }
 
+/* --------------------------------------------------------------- matches --- */
+/* Typing a Sunday card one form at a time is 40 taps. Copying prices off another
+   bookmaker's app and pasting the block is one. The parser lives on the server,
+   so a bad line is reported with its number instead of disappearing. */
+let EV = { busy:false };
+
+function eventsView(rows){
+  const fmtWhen = iso => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  };
+  return `
+    <div class="card">
+      <h3 style="margin:0 0 6px">Paste a card</h3>
+      <p class="small muted" style="margin:0 0 10px">
+        One match per line, pipes between fields:<br>
+        <code>Home | Away | 1.xx | X.xx | 2.xx | 2026-12-07 18:30</code><br>
+        Leave the draw as <code>-</code> for two-way sports. The date is optional.
+      </p>
+      <label>League</label>
+      <input id="ev-league" placeholder="England · Premier League" value="${esc(EV.league||'')}">
+      <label>Sport</label>
+      <select id="ev-sport">
+        ${['football','basketball','volleyball','tennis','boxing','athletics','cricket','hockey','esports','other']
+          .map(s => `<option value="${s}" ${EV.sport===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <label>Default kick-off (used when a line has no date)</label>
+      <input id="ev-when" placeholder="2026-12-07 18:30" value="${esc(EV.when||'')}">
+      <label>Matches</label>
+      <textarea id="ev-text" rows="7" placeholder="Arsenal | Chelsea | 2.10 | 3.40 | 3.60 | 2026-12-07 18:30
+Liverpool | Everton | 1.55 | 4.20 | 6.00" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:14px;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);font-weight:700">${esc(EV.text||'')}</textarea>
+      <button class="btn" id="ev-go" onclick="pasteCard()">Publish these matches</button>
+      <p class="tiny muted" style="margin:8px 0 0">
+        Re-pasting the same match updates it instead of adding a duplicate.
+        A settled match is never overwritten.
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">On the board <span class="pill">${rows.length}</span></h3>
+      ${rows.length ? rows.map(e => `
+        <div class="row" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:800">${esc(e.home)} <span class="muted">v</span> ${esc(e.away)}</div>
+            <div class="tiny muted">${esc(e.league||'')} · ${fmtWhen(e.start_at)}</div>
+            <div class="tiny" style="font-weight:800">
+              ${e.odds && e.odds.home ? Number(e.odds.home).toFixed(2) : '—'}
+              · ${e.odds && e.odds.draw ? Number(e.odds.draw).toFixed(2) : '—'}
+              · ${e.odds && e.odds.away ? Number(e.odds.away).toFixed(2) : '—'}
+            </div>
+          </div>
+          <span class="pill">${e.source === 'feed' ? 'feed' : 'mine'}</span>
+          ${e.result ? `<span class="pill">${esc(e.result)}</span>`
+            : e.started ? `<span class="pill">live</span>`
+            : `<button class="btn sec sm" onclick="settleMatch('${esc(e.id)}')">Settle</button>`}
+        </div>`).join('')
+        : '<p class="small muted" style="margin:6px 0 0">Nothing on the board yet.</p>'}
+    </div>
+
+    ${feedCard()}
+
+    <div class="card tiny muted">
+      Manual pasting and the feed write to the same table, so you can mix them:
+      a feed league for football, your own prices for anything else.
+    </div>`;
+}
+
+/* The feed card. The key is write-only: it goes up, it never comes back. */
+function feedCard(){
+  const st = DATA.feed || {};
+  const age = st.cache_age_minutes;
+  const left = (st.cache_minutes || 0) - (age == null ? 0 : age);
+  const cacheLine = !st.key_saved
+    ? 'No key saved yet — the feed is off. Pasting by hand still works.'
+    : age == null
+      ? 'A key is saved but nothing has been fetched yet.'
+      : st.cache_stale
+        ? `Last fetch ${Math.round(age)} min ago · <b>refresh due</b>`
+        : `Last fetch ${Math.round(age)} min ago · good for another ${Math.max(0, Math.round(left))} min`;
+  return `
+    <div class="card">
+      <h3 style="margin:0 0 6px">Live odds feed <span class="pill">${st.key_saved ? 'on' : 'off'}</span></h3>
+      <p class="small" style="margin:0 0 8px">${cacheLine}</p>
+      <label>Odds API key ${st.key_saved ? '(saved — type a new one to replace it)' : ''}</label>
+      <input id="feed-key" type="password" autocomplete="off" placeholder="${st.key_saved ? '••••••••' : 'paste your key'}">
+      <label>Leagues</label>
+      <input id="feed-leagues" value="${esc((st.leagues||[]).join(', ') || 'soccer_epl, soccer_uefa_champs_league, soccer_spain_la_liga, soccer_italy_serie_a')}">
+      <div style="display:flex;gap:8px">
+        <div style="flex:1"><label>Margin %</label>
+          <input id="feed-margin" value="${st.margin_pct != null ? st.margin_pct : 8}"></div>
+        <div style="flex:1"><label>Cache (min)</label>
+          <input id="feed-cache" value="${st.cache_minutes != null ? st.cache_minutes : 360}"></div>
+      </div>
+      <button class="btn sec" onclick="saveFeed()">Save</button>
+      <button class="btn" id="feed-sync" onclick="syncFeed()">Sync now</button>
+      <p class="tiny muted" style="margin:8px 0 0">
+        ${st.feed_events || 0} matches on the board came from the feed.
+        Six hours of cache ≈ 16 fetches a day ≈ 480 a month on a free plan.
+      </p>
+    </div>`;
+}
+
+async function saveFeed(){
+  const key = ($('feed-key').value || '').trim();
+  const body = {
+    odds_leagues: ($('feed-leagues').value || '').trim(),
+    odds_source_margin_pct: ($('feed-margin').value || '8').trim(),
+    odds_cache_minutes: ($('feed-cache').value || '360').trim(),
+  };
+  if (key) body.odds_api_key = key;        // empty box means "keep the saved key"
+  // The settings endpoint takes a JSON *string* in a form field, not a JSON
+  // body — posted as a body it saves nothing and still answers ok:true, which
+  // is exactly the kind of silent failure an operator would never spot.
+  const fd = new FormData();
+  fd.append('payload', JSON.stringify(body));
+  try {
+    const r = await api('/api/admin/settings', { method:'POST', body: fd });
+    if (!r || !r.saved) throw new Error('Nothing was saved — check the values');
+    toast('Saved', 0);
+    if ($('feed-key')) $('feed-key').value = '';
+    TAB = 'events'; renderConsole();
+  } catch(e){ toast(e.message, 1); }
+}
+
+async function syncFeed(){
+  const btn = $('feed-sync'); if (btn){ btn.disabled = true; btn.textContent = 'Fetching…'; }
+  try {
+    const r = await api('/api/admin/odds/sync', { method:'POST', json: {} });
+    const bits = [`${r.created} added`, `${r.updated} updated`];
+    if (r.requests_remaining != null) bits.push(`${r.requests_remaining} left`);
+    toast(bits.join(' · '), 0);
+    if (r.errors && r.errors.length) setTimeout(() => alert('Problems:\n\n' + r.errors.join('\n')), 400);
+    TAB = 'events'; renderConsole();
+  } catch(e){
+    toast(e.message, 1);
+    if (btn){ btn.disabled = false; btn.textContent = 'Sync now'; }
+  }
+}
+
+async function pasteCard(){
+  const text = ($('ev-text').value||'').trim();
+  const league = ($('ev-league').value||'').trim();
+  const sport = ($('ev-sport').value||'football');
+  const when = ($('ev-when').value||'').trim();
+  EV = { text, league, sport, when, busy: true };
+  if (!text) return toast('Paste at least one match', 1);
+  const btn = $('ev-go'); if (btn) btn.disabled = true;
+  try {
+    const r = await api('/api/admin/sports/events/bulk', {
+      method:'POST', json:{ text, league, sport, start_at: when } });
+    const bits = [];
+    if (r.created) bits.push(`${r.created} added`);
+    if (r.updated) bits.push(`${r.updated} updated`);
+    if (r.problems && r.problems.length) bits.push(`${r.problems.length} line(s) refused`);
+    toast(bits.join(' · ') || 'Nothing changed', r.problems && r.problems.length ? 1 : 0);
+    EV = { busy:false };                       // clear the box on success
+    TAB = 'events'; renderConsole();
+    if (r.problems && r.problems.length) {
+      setTimeout(() => alert('Refused lines:\n\n' + r.problems.join('\n')), 400);
+    }
+  } catch(e){
+    toast(e.message, 1);
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function settleMatch(id){
+  const which = prompt('Result? type home, draw or away','home');
+  if (!which) return;
+  const r = String(which).trim().toLowerCase();
+  if (!['home','draw','away'].includes(r)) return toast('Type home, draw or away', 1);
+  try {
+    await api(`/api/admin/sports/events/${id}/settle`, { method:'POST', json:{ result: r } });
+    toast('Settled — winning tickets paid', 0);
+    TAB='events'; renderConsole();
+  } catch(e){ toast(e.message, 1); }
+}
+
 /* -------------------------------------------------------------- console --- */
 function renderConsole(){
   const all = [['deposits','💰 Deposits',true],['withdrawals','🏦 Withdrawals',true],
+               ['events','⚽ Matches',false],
                ['credit','💵 Credit',false],['accounts','⚙️ Accounts',false],
                ['numbers','📊 Numbers',true]];
   const tabs = all.filter(([, , both]) => both || isOwner()).map(([k,l]) => [k,l]);
@@ -220,6 +400,14 @@ async function load(){
     } else if (TAB === 'withdrawals'){
       const r = await api('/api/admin/withdrawals');
       $('body').innerHTML = withdrawalsView(r);
+    } else if (TAB === 'events'){
+      const [r, f] = await Promise.all([
+        api('/api/admin/sports/events'),
+        api('/api/admin/odds/status').catch(() => ({})),
+      ]);
+      DATA.events = r.events || [];
+      DATA.feed = f || {};
+      $('body').innerHTML = eventsView(DATA.events);
     } else if (TAB === 'credit'){
       $('body').innerHTML = creditView();
     } else if (TAB === 'accounts'){
@@ -482,6 +670,6 @@ function numbersView(o){
 
 render();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a650966e7a378cf6',t:'MTc5NjQ0Nzg3OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a650966e7a378cf6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6556bbb99cc7893',t:'MTc5NjQ5ODU1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6556bbb99cc7893',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
