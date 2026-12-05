@@ -63,10 +63,12 @@ input:focus,select:focus{outline:none;border-color:var(--cash);
 .pill.p{background:#fff4d6;color:#8a6a00}
 .pill.a{background:#e3fbee;color:#04702f}
 .pill.r{background:#fde8ea;color:#a51c2b}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;scrollbar-width:none}
+.tabs{display:flex;gap:5px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:0 0 auto;padding:9px 15px;border-radius:20px;background:#fff;
-  border:1.5px solid var(--line);color:var(--muted);font-size:13px;font-weight:900}
+.tabs button{flex:1 1 0;min-width:0;padding:9px 4px;border-radius:20px;background:#fff;
+  border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:900;
+  white-space:nowrap;letter-spacing:-.2px}
 .tabs button.on{background:var(--cash);color:#fff;border-color:var(--cash)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
   background:#0c1f16;color:#fff;padding:11px 18px;border-radius:12px;
@@ -99,6 +101,9 @@ input:focus,select:focus{outline:none;border-color:var(--cash);
 const API = 'https://menbet-api2.onrender.com';
 const PIN_KEY = 'rb_owner_pin';
 let PIN = sessionStorage.getItem(PIN_KEY) || '';
+let SCOPE = sessionStorage.getItem('rb_scope') || '';   // 'owner' or 'staff'
+const isOwner = () => SCOPE !== 'staff';
+const can = k => SCOPE === 'owner' || ['queue','numbers'].includes(k);
 let TAB = 'deposits';
 let DATA = { deposits: [], withdrawals: [], settings: {}, overview: null };
 
@@ -118,7 +123,9 @@ function toast(m, k){
 async function api(path, opts){
   opts = opts || {};
   const headers = Object.assign({}, opts.headers || {});
-  if (PIN) headers['X-Owner-Pin'] = PIN;
+  // The same box accepts either PIN. A staff PIN travels on its own header, so
+  // the server decides what it may touch — the page can never grant itself more.
+  if (PIN) headers[isOwner() ? 'X-Owner-Pin' : 'X-Staff-Pin'] = PIN;
   if (opts.json !== undefined){ headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
   let res;
   try { res = await fetch(API + path, { ...opts, headers }); }
@@ -133,7 +140,7 @@ async function api(path, opts){
   return body;
 }
 
-function lock(){ PIN=''; sessionStorage.removeItem(PIN_KEY); render(); }
+function lock(){ PIN=''; SCOPE=''; sessionStorage.removeItem(PIN_KEY); sessionStorage.removeItem('rb_scope'); render(); }
 
 /* ---------------------------------------------------------------- login --- */
 function render(){
@@ -160,24 +167,41 @@ function renderLogin(){
 
 async function signIn(){
   const v = ($('pin').value || '').trim();
-  if (!v) return toast('Enter the owner PIN', 1);
+  if (!v) return toast('Enter your PIN', 1);
   PIN = v;
   $('go').disabled = true;
   try {
-    await api('/api/admin/overview');
+    // Try it as the owner PIN first, then as a staff PIN. Whichever the server
+    // accepts decides what this session may see — not the page.
+    let who = null;
+    try { who = await api('/api/admin/whoami'); }
+    catch(e){
+      SCOPE = '';
+      const saved = PIN; PIN = v;
+      const r2 = await fetch(API + '/api/admin/whoami', { headers: { 'X-Staff-Pin': v } });
+      if (!r2.ok) throw new Error('Wrong PIN');
+      who = await r2.json();
+      PIN = saved;
+    }
+    SCOPE = who.scope || 'owner';
     sessionStorage.setItem(PIN_KEY, PIN);
-    toast('Unlocked', 2);
+    sessionStorage.setItem('rb_scope', SCOPE);
+    TAB = can('credit') ? 'deposits' : 'deposits';
+    toast(SCOPE === 'owner' ? 'Unlocked as owner' : 'Unlocked — queue only', 2);
     render();
   } catch(e){
-    PIN = ''; $('go').disabled = false;
-    toast(/401|forbidden|wrong|pin/i.test(e.message) ? 'Wrong owner PIN' : e.message, 1);
+    PIN = ''; SCOPE = ''; $('go').disabled = false;
+    sessionStorage.removeItem(PIN_KEY); sessionStorage.removeItem('rb_scope');
+    toast(/401|forbidden|wrong|pin/i.test(e.message) ? 'Wrong PIN' : e.message, 1);
   }
 }
 
 /* -------------------------------------------------------------- console --- */
 function renderConsole(){
-  const tabs = [['deposits','💰 Deposits'],['withdrawals','🏦 Withdrawals'],
-                ['accounts','⚙️ Accounts'],['numbers','📊 Numbers']];
+  const all = [['deposits','💰 Deposits',true],['withdrawals','🏦 Withdrawals',true],
+               ['credit','💵 Credit',false],['accounts','⚙️ Accounts',false],
+               ['numbers','📊 Numbers',true]];
+  const tabs = all.filter(([, , both]) => both || isOwner()).map(([k,l]) => [k,l]);
   $('app').innerHTML = `
     <div class="tabs">
       ${tabs.map(([k,l]) => `<button class="${TAB===k?'on':''}" onclick="TAB='${k}';renderConsole()">${l}</button>`).join('')}
@@ -187,6 +211,7 @@ function renderConsole(){
 }
 
 async function load(){
+  if (!isOwner() && !['deposits','withdrawals','numbers'].includes(TAB)) TAB = 'deposits';
   try {
     if (TAB === 'deposits'){
       const r = await api('/api/admin/pending');
@@ -195,6 +220,8 @@ async function load(){
     } else if (TAB === 'withdrawals'){
       const r = await api('/api/admin/withdrawals');
       $('body').innerHTML = withdrawalsView(r);
+    } else if (TAB === 'credit'){
+      $('body').innerHTML = creditView();
     } else if (TAB === 'accounts'){
       const r = await api('/api/admin/settings');
       DATA.settings = r || {};
@@ -288,6 +315,47 @@ async function decideWithdrawal(id, approve){
   } catch(e){ toast(e.message, 1); }
 }
 
+/* --------------------------------------------------------------- credit --- */
+function creditView(){
+  return `
+    <div class="hint">
+      <b>Give a player money without a bank transfer.</b> Use this when someone hands
+      you cash, when you want to comp a complaint, or to put test float in your own
+      account. Every move is written to that player's history with your reason.
+    </div>
+    <div class="card">
+      <label>Player phone</label>
+      <input id="cr-phone" inputmode="numeric" placeholder="09XXXXXXXX">
+      <label>Amount (ETB) — use a minus to take money back</label>
+      <input id="cr-amount" inputmode="decimal" placeholder="500  or  -500">
+      <label>Reason (the player will see this)</label>
+      <input id="cr-reason" placeholder="Cash received at shop">
+      <button class="btn go" id="cr-go" onclick="doAdjust()">Apply</button>
+    </div>
+    <div class="card tiny muted">
+      Taking money out is refused if it would put the player below zero — a typo
+      should never quietly destroy a balance.
+    </div>`;
+}
+
+async function doAdjust(){
+  const phone = ($('cr-phone').value || '').trim();
+  const amount = ($('cr-amount').value || '').trim();
+  const reason = ($('cr-reason').value || '').trim() || 'owner adjustment';
+  if (!phone) return toast('Enter the player phone', 1);
+  if (!amount) return toast('Enter an amount', 1);
+  const btn = $('cr-go'); btn.disabled = true;
+  try {
+    const r = await api('/api/admin/adjust', {
+      method: 'POST',
+      json: { phone, amount_etb: amount, reason },
+    });
+    toast(`${r.name}: ${r.changed_etb} ETB → balance ${r.balance_etb}`, 2);
+    $('cr-phone').value = ''; $('cr-amount').value = ''; $('cr-reason').value = '';
+  } catch(e){ toast(e.message, 1); }
+  finally { btn.disabled = false; }
+}
+
 /* ------------------------------------------------------------- accounts --- */
 function accountsView(s){
   const val = k => esc(s[k] || '');
@@ -316,6 +384,21 @@ function accountsView(s){
     <button class="btn go" id="saveBtn" onclick="saveAccounts()">Save both accounts</button>
 
     <div class="card" style="margin-top:14px">
+      <h3>🎫 Minimum bet</h3>
+      <p class="tiny muted" style="margin:0 0 10px">
+        The smallest stake allowed anywhere in the app — keno, crash, spin, crates
+        and every sports bet. 2 ETB is the Ethiopian market convention; 1 ETB is
+        the lowest it can go, because half a birr cannot be paid out.
+      </p>
+      <label>Minimum bet (ETB)</label>
+      <input id="min_stake_etb" value="${val('min_stake_etb')}" inputmode="decimal" placeholder="2">
+      <button class="btn sec" onclick="saveMinBet()">Save minimum bet</button>
+      <div class="tiny muted" style="margin-top:8px">
+        Players see the new floor the next time they open a game. Nothing else changes.
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
       <h3>🎁 Bonus &amp; limits</h3>
       <label>First deposit bonus (%)</label>
       <input id="first_deposit_bonus_pct" value="${val('first_deposit_bonus_pct')}" inputmode="numeric" placeholder="25">
@@ -342,6 +425,18 @@ async function saveAccounts(){
     load();
   } catch(e){ toast(e.message, 1); }
   finally { btn.disabled = false; }
+}
+
+async function saveMinBet(){
+  const v = ($('min_stake_etb').value || '').trim();
+  if (!v) return toast('Enter a minimum bet', 1);
+  try {
+    const fd = new FormData();
+    fd.append('payload', JSON.stringify({ min_stake_etb: v }));
+    await api('/api/admin/settings', { method:'POST', body: fd });
+    toast(`Minimum bet is now ${v} ETB ✓`, 2);
+    load();
+  } catch(e){ toast(e.message, 1); }
 }
 
 async function saveBonus(){
@@ -387,6 +482,6 @@ function numbersView(o){
 
 render();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64a40ddd9a5ec21',t:'MTc5NjM4MTQ2MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64a40ddd9a5ec21',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a650966e7a378cf6',t:'MTc5NjQ0Nzg3OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a650966e7a378cf6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
