@@ -45,14 +45,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.orm import Session
+from typing import Any
+import datetime as dt
 import enum
 import hashlib
 import hmac
+import httpx
 import logging
 import math
 import os
 import re
 import secrets
+import threading
 import time
 import uuid
 
@@ -1546,6 +1550,379 @@ def play(rng: Rng, game: str, edge_pct: float, **params) -> dict:
 
 
 # ==========================================================================
+# odds_feed.py
+# ==========================================================================
+
+"""Live odds feed — The Odds API into MenBet's own event table.
+
+Why a server module and not code in the page
+--------------------------------------------
+The odds vendor's key must never reach a phone. If the key is in app.html, any
+player can open developer tools and read it, then spend the operator's quota
+from their own machine. So the page keeps talking to *our* /api/sports/events,
+exactly as it does now, and this module is the only thing that ever holds the
+key — server-side, in the settings table, never returned by any endpoint.
+
+Two rules the feed must respect
+-------------------------------
+1. **Never overwrite a settled match.** A result already paid money out; a sync
+   must not touch it. Existing ids are skipped when they are settled.
+2. **Never publish a price without the operator's margin.** Vendor odds are
+   fair-ish; ours must carry the house edge or the book loses money on every
+   market that balances. `odds_source_margin_pct` is applied to every price.
+"""
+
+
+
+
+ODDS_API_BASE = "https://api.the-odds-api.com/v4"
+
+# The competitions the operator asked for. Kept here rather than in the page so
+# adding a league is a one-line server change, not a front-end release.
+DEFAULT_LEAGUES = (
+    "soccer_epl",
+    "soccer_uefa_champs_league",
+    "soccer_spain_la_liga",
+    "soccer_italy_serie_a",
+)
+
+# What the vendor calls them, and what we show. Long names get short ones: the
+# row has room for "Premier League", not "English Premier League".
+LEAGUE_LABEL = {
+    "soccer_epl": "England · Premier League",
+    "soccer_uefa_champs_league": "UEFA · Champions League",
+    "soccer_spain_la_liga": "Spain · La Liga",
+    "soccer_italy_serie_a": "Italy · Serie A",
+}
+
+
+def _get(client: httpx.Client, url: str, params: dict) -> httpx.Response:
+    """The single place an outbound request is made.
+
+    A seam, not ceremony: patching httpx.Client.get in a test also patches the
+    FastAPI TestClient, because TestClient *is* an httpx.Client. Tests replace
+    this function instead and the suite keeps talking to the real app.
+    """
+    return client.get(url, params=params)
+
+
+def _setting(db: Session, key: str, default: str = "") -> str:
+    row = db.get(Setting, key)
+    return (row.value if row and row.value is not None else default)
+
+
+def api_key(db: Session) -> str:
+    return _setting(db, "odds_api_key", "").strip()
+
+
+def leagues(db: Session) -> list[str]:
+    raw = _setting(db, "odds_leagues", "").strip()
+    if not raw:
+        return list(DEFAULT_LEAGUES)
+    return [x.strip() for x in raw.split(",") if x.strip()]
+
+
+def margin_pct(db: Session) -> float:
+    """How much of the price we keep. 8 means the player sees 92% of vendor odds."""
+    try:
+        v = float(_setting(db, "odds_source_margin_pct", "8"))
+    except (TypeError, ValueError):
+        v = 8.0
+    return max(0.0, min(35.0, v))
+
+
+# --------------------------------------------------------------------------- #
+# The cache
+# --------------------------------------------------------------------------- #
+# A free vendor plan is ~500 requests a month. Four leagues is four requests per
+# refresh, so a refresh every six hours costs 16 a day (~480/month) and still
+# shows today's prices. Anything more frequent spends the month's quota on
+# information nobody looks at: a Premier League price does not move that much.
+DEFAULT_CACHE_MINUTES = 360
+MIN_CACHE_MINUTES = 30
+
+
+def cache_minutes(db: Session) -> int:
+    """How long a synced snapshot stays good for. Never below 30 minutes."""
+    try:
+        v = int(float(_setting(db, "odds_cache_minutes", str(DEFAULT_CACHE_MINUTES))))
+    except (TypeError, ValueError):
+        v = DEFAULT_CACHE_MINUTES
+    return max(MIN_CACHE_MINUTES, min(24 * 60, v))
+
+
+def cache_age_minutes(db: Session) -> float | None:
+    """Minutes since the last successful sync, or None if there has never been one."""
+    stamp = _setting(db, "odds_last_sync", "").strip()
+    if not stamp:
+        return None
+    try:
+        when = dt.datetime.fromisoformat(stamp)
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    return max(0.0, (dt.datetime.now(dt.timezone.utc) - when).total_seconds() / 60.0)
+
+
+def is_stale(db: Session) -> bool:
+    age = cache_age_minutes(db)
+    return age is None or age >= cache_minutes(db)
+
+
+# One refresh at a time. If ten players open the app at the same moment on a
+# stale cache, the first triggers the fetch and the other nine see the same
+# "already running" answer instead of firing nine more requests at the vendor.
+_refresh_lock = threading.Lock()
+_refresh_running = False
+
+
+def _refresh_in_background() -> None:
+    """Fetch into the database on a worker thread, then get out of the way.
+
+    Deliberately fire-and-forget: a player waiting on /api/sports/events must
+    get the cached matches immediately, not wait 3 seconds for four vendor
+    round-trips. The next request a minute later sees the new prices.
+    """
+    global _refresh_running
+
+    def work() -> None:
+        global _refresh_running
+        db = None
+        try:
+            db = SessionLocal()
+            fetch_odds(db)
+        except Exception:      # noqa: BLE001 - a failed refresh must never crash the app
+            pass
+        finally:
+            if db is not None:
+                db.close()
+            _refresh_running = False
+
+    try:
+        threading.Thread(target=work, name="odds-refresh", daemon=True).start()
+    except RuntimeError:
+        _refresh_running = False
+
+
+def refresh_if_stale(db: Session) -> str:
+    """Called on a read. Returns what happened, for status and tests.
+
+    "not-configured"  no key saved - stay quiet, the app works without a feed
+    "fresh"           cache is younger than the ttl; no vendor request
+    "running"         a refresh is already in flight; no second request
+    "started"         this call kicked off a background fetch
+    """
+    global _refresh_running
+    if not api_key(db):
+        return "not-configured"
+    if not is_stale(db):
+        return "fresh"
+    if not _refresh_lock.acquire(blocking=False):
+        return "running"
+    try:
+        if _refresh_running:          # double-check under the lock
+            return "running"
+        _refresh_running = True
+        _refresh_in_background()
+        return "started"
+    finally:
+        _refresh_lock.release()
+
+
+def _real_price(vendor_price: float, margin: float) -> float | None:
+    """Turn a vendor decimal price into ours, with the margin taken out.
+
+    Lower price = shorter return for the player = the house keeps the margin.
+    """
+    try:
+        p = float(vendor_price)
+    except (TypeError, ValueError):
+        return None
+    if p <= 1.0:
+        return None
+    ours = round(p * (1.0 - margin / 100.0), 2)
+    return ours if ours > 1.01 else None
+
+
+def _event_id(api_id: str) -> str:
+    """Our primary key, derived from the vendor's id so a sync is idempotent.
+
+    SportEvent.id is String(20); prefixing with 'O' marks a feed-sourced row and
+    keeps it clear of rows the operator typed by hand.
+    """
+    clean = "".join(ch for ch in str(api_id) if ch.isalnum())
+    return ("O" + clean)[:20]
+
+
+def _start_at(iso: str) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def fetch_odds(db: Session, timeout: float = 20.0) -> dict[str, Any]:
+    """Pull one odds snapshot. Returns a summary; raises ValueError if misconfigured."""
+    key = api_key(db)
+    if not key:
+        raise ValueError("No odds API key saved. Add one in the console first.")
+
+    margin = margin_pct(db)
+    wanted = leagues(db)
+    created = updated = skipped = 0
+    seen: set[str] = set()      # one row per fixture, even if two leagues list it
+    errors: list[str] = []
+    remaining = None
+
+    with httpx.Client(timeout=timeout) as client:
+        for sport in wanted:
+            try:
+                r = _get(
+                    client,
+                    f"{ODDS_API_BASE}/sports/{sport}/odds",
+                    params={
+                        "apiKey": key,
+                        "regions": "eu",          # European books price 1/X/2
+                        "markets": "h2h",
+                        "oddsFormat": "decimal",
+                        "dateFormat": "iso",
+                    },
+                )
+            except httpx.HTTPError as exc:
+                errors.append(f"{sport}: network ({exc.__class__.__name__})")
+                continue
+
+            if r.status_code == 401:
+                raise ValueError("The odds API key was refused (401). Check it in the console.")
+            if r.status_code == 429:
+                errors.append(f"{sport}: quota exhausted (429)")
+                continue
+            if r.status_code != 200:
+                errors.append(f"{sport}: HTTP {r.status_code}")
+                continue
+
+            remaining = r.headers.get("x-requests-remaining", remaining)
+            try:
+                games = r.json()
+            except ValueError:
+                errors.append(f"{sport}: bad JSON")
+                continue
+
+            for g in games:
+                gid = _event_id(g.get("id") or f"{g.get('home_team')}{g.get('away_team')}")
+                if gid in seen:
+                    skipped += 1
+                    continue
+                seen.add(gid)
+                ev = _upsert_one(db, g, sport, margin)
+                # flush so the next league's db.get() sees what we just added;
+                # without it the same fixture is inserted twice and the primary
+                # key refuses the second one.
+                if ev == "created":
+                    db.flush()
+                if ev == "created":
+                    created += 1
+                elif ev == "updated":
+                    updated += 1
+                else:
+                    skipped += 1
+
+    stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    row = db.get(Setting, "odds_last_sync")
+    if row:
+        row.value = stamp
+    else:
+        db.add(Setting(key="odds_last_sync", value=stamp))
+    db.commit()
+    return {
+        "created": created,
+        "updated": updated,
+        "skipped": skipped,
+        "leagues": wanted,
+        "margin_pct": margin,
+        "requests_remaining": remaining,
+        "errors": errors,
+    }
+
+
+def _upsert_one(db: Session, g: dict, sport: str, margin: float) -> str:
+    home = (g.get("home_team") or "").strip()
+    away = (g.get("away_team") or "").strip()
+    if not home or not away:
+        return "skipped"
+
+    # Average the books' prices, then take our margin. Averaging matters: one
+    # sharp book and one stale book do not make a market, and taking the best
+    # price from each book separately would guarantee we lose on every outcome.
+    sums: dict[str, list[float]] = {"home": [], "draw": [], "away": []}
+    for book in g.get("bookmakers") or []:
+        for market in book.get("markets") or []:
+            if market.get("key") != "h2h":
+                continue
+            for outcome in market.get("outcomes") or []:
+                name = str(outcome.get("name") or "")
+                price = outcome.get("price")
+                if name == home:
+                    sums["home"].append(float(price))
+                elif name == away:
+                    sums["away"].append(float(price))
+                elif name.lower() == "draw":
+                    sums["draw"].append(float(price))
+
+    avg = {k: (sum(v) / len(v) if v else None) for k, v in sums.items()}
+    ours = {k: (_real_price(v, margin) if v else None) for k, v in avg.items()}
+    if not any(ours.values()):
+        return "skipped"
+
+    start = _start_at(g.get("commence_time"))
+    if start is None:
+        return "skipped"
+
+    ev_id = _event_id(g.get("id") or f"{home}{away}{start}")
+    existing = db.get(SportEvent, ev_id)
+
+    if existing is not None:
+        # A settled match is history: its result already paid players out.
+        if existing.result is not None:
+            return "skipped"
+        existing.home, existing.away = home, away
+        existing.league = LEAGUE_LABEL.get(sport, sport)
+        existing.sport = "football"
+        existing.start_at = start
+        existing.odds_home = ours["home"]
+        existing.odds_draw = ours["draw"]
+        existing.odds_away = ours["away"]
+        return "updated"
+
+    db.add(SportEvent(
+        id=ev_id, sport="football",
+        league=LEAGUE_LABEL.get(sport, sport),
+        home=home, away=away, start_at=start,
+        odds_home=ours["home"], odds_draw=ours["draw"], odds_away=ours["away"],
+    ))
+    return "created"
+
+
+def status(db: Session) -> dict[str, Any]:
+    rows = db.scalars(select(SportEvent).where(SportEvent.id.like("O%"))).all()
+    age = cache_age_minutes(db)
+    ttl = cache_minutes(db)
+    return {
+        "key_saved": bool(api_key(db)),
+        "leagues": leagues(db),
+        "margin_pct": margin_pct(db),
+        "last_sync": _setting(db, "odds_last_sync", "") or None,
+        "feed_events": len(rows),
+        # the cache contract, so the console can say "good for another 4h"
+        "cache_minutes": ttl,
+        "cache_age_minutes": None if age is None else round(age, 1),
+        "cache_stale": is_stale(db),
+        "refresh_running": _refresh_running,
+    }
+
+
+# ==========================================================================
 # routers/auth.py
 # ==========================================================================
 
@@ -2795,6 +3172,32 @@ STORAGE = Path(os.getenv("STORAGE_DIR", "./storage"))
 PUBLIC_SETTINGS = {"telebirr", "cbe", "awash", "dashen", "abyssinia", "cbebirr", "amole"}
 
 
+# --------------------------------------------------------------------------- #
+# Live odds feed
+# --------------------------------------------------------------------------- #
+@admin_router_main.get("/odds/status")
+def odds_status(_: str = Depends(require_owner), db: Session = Depends(get_db)):
+    """Whether a feed key is saved, and what the last sync did.
+
+    The key itself is never returned - not masked, not truncated. A masked key
+    is still a key to anyone who can read this response's sibling fields.
+    """
+    return feed_status(db)
+
+
+@admin_router_main.post("/odds/sync")
+def odds_sync(_: str = Depends(require_owner), db: Session = Depends(get_db)):
+    """Pull one odds snapshot from the vendor into our own event table.
+
+    Deliberately a button, not a cron: a free vendor plan has a few hundred
+    requests a month, and an automatic hourly sync would burn it in two days.
+    """
+    try:
+        return fetch_odds(db)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
 @admin_router_main.get("/whoami")
 def whoami(scope: str = Depends(require_staff)):
     """Tells the console which PIN was accepted, so it can hide what it may not use.
@@ -3075,7 +3478,16 @@ def create_agent(
 
 @admin_router_main.get("/settings")
 def get_settings(_: str = Depends(require_owner), db: Session = Depends(get_db)):
-    return {s.key: s.value for s in db.scalars(select(Setting)).all()}
+    """Every operator setting - except credentials.
+
+    The odds API key is a credential: it bills the owner's account if it leaks,
+    so it is reported as a yes/no and never echoed, not even to the owner's own
+    console. He can overwrite it; he cannot read it back.
+    """
+    rows = {s.key: s.value for s in db.scalars(select(Setting)).all()}
+    if "odds_api_key" in rows:
+        rows["odds_api_key"] = "saved" if rows["odds_api_key"] else ""
+    return rows
 
 
 @admin_router_main.post("/settings")
@@ -3102,6 +3514,9 @@ def put_settings(
                      "weekly_cashback_cap_etb", "weekly_cashback_min_stake_etb"}
     allowed_keys |= {f"house_edge_{g}" for g in ("keno", "crates", "crash", "aviator", "spin",
                                                   "cars", "dogs", "horses")}
+    # Live odds feed. The key is stored here and never leaves the server.
+    allowed_keys |= {"odds_api_key", "odds_leagues", "odds_source_margin_pct",
+                     "odds_cache_minutes"}
 
     if "first_deposit_bonus_pct" in data:
         try:
@@ -3502,7 +3917,19 @@ def list_events(
     include_finished: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
-    """Upcoming events. Odds are withheld once an event has kicked off."""
+    """Upcoming events. Odds are withheld once an event has kicked off.
+
+    This is also where the odds cache is kept warm: if the saved snapshot is
+    older than `odds_cache_minutes`, a background refresh is kicked off and this
+    request is served from the cached rows immediately. Players never wait on
+    the vendor, and a page refresh cannot spend the operator's quota - the ttl
+    does that.
+    """
+    try:
+        refresh_if_stale(db)
+    except Exception:      # noqa: BLE001 - a cache problem must never break the board
+        pass
+
     q = select(SportEvent).order_by(SportEvent.start_at)
     if not include_finished:
         cutoff = datetime.now(timezone.utc).timestamp() - 6 * 3600
@@ -3609,6 +4036,14 @@ def my_tickets(sess: dict = Depends(require_player), db: Session = Depends(get_d
 # --------------------------------------------------------------------------- #
 # Owner: publish events, settle results
 # --------------------------------------------------------------------------- #
+class BulkIn(BaseModel):
+    """A pasted card: one match per line, reused league/sport/kick-off above."""
+    text: str = Field(min_length=1, max_length=8000)
+    league: str = Field(default="", max_length=80)
+    sport: str = Field(default="football", max_length=20)
+    start_at: str = Field(default="")      # used when a line gives no time
+
+
 class EventIn(BaseModel):
     id: str | None = Field(default=None, max_length=40)
     sport: str = Field(default="football", max_length=20)
@@ -3672,6 +4107,135 @@ def suspend_event(
     ev.suspended = suspended
     db.commit()
     return {"event": event_out(ev, odds_only=True)}
+
+
+@sports_admin.get("/events")
+def admin_list_events(_: str = Depends(require_owner), db: Session = Depends(get_db)):
+    """Every match on the board, including ones already kicked off.
+
+    The player endpoint hides finished matches; the operator cannot run a book
+    without seeing all of it, so this one shows everything and says where each
+    match came from.
+    """
+    rows = db.scalars(select(SportEvent).order_by(SportEvent.start_at)).all()
+    out = []
+    for e in rows:
+        d = event_out(e, odds_only=False)
+        # odds_only=False still withholds live prices; the operator needs to see
+        # what he typed, so prices are re-read from the row for this endpoint.
+        d["odds"] = {"home": e.odds_home, "draw": e.odds_draw, "away": e.odds_away}
+        d["source"] = "feed" if str(e.id).startswith("O") else "manual"
+        out.append(d)
+    return {"events": out, "count": len(out)}
+
+
+@sports_admin.post("/events/bulk")
+def bulk_events(body: BulkIn, _: str = Depends(require_owner), db: Session = Depends(get_db)):
+    """Create up to 60 matches from one pasted block.
+
+    The operator is copying prices off another bookmaker's app, one league at a
+    time. A single form per match is 40 taps for a Sunday card; a pasted block is
+    one. The parser is deliberately strict and reports every bad line by number,
+    because a silently dropped match is a match the punter cannot bet and the
+    operator will never notice.
+    """
+    raw = (body.text or "").strip()
+    if not raw:
+        raise HTTPException(400, "Paste at least one match")
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if len(lines) > 60:
+        raise HTTPException(400, "Paste 60 matches or fewer at a time")
+
+    created, updated, problems = 0, 0, []
+    for n, line in enumerate(lines, start=1):
+        try:
+            ev = _parse_bulk_line(line, body, db)
+        except ValueError as exc:
+            problems.append(f"line {n}: {exc} — “{line[:48]}”")
+            continue
+        existing = db.get(SportEvent, ev["id"])
+        if existing is not None:
+            if existing.result is not None:
+                problems.append(f"line {n}: already settled, left alone")
+                continue
+            existing.home, existing.away = ev["home"], ev["away"]
+            existing.league, existing.sport = ev["league"], ev["sport"]
+            existing.start_at = ev["start_at"]
+            existing.odds_home, existing.odds_draw, existing.odds_away = (
+                ev["odds_home"], ev["odds_draw"], ev["odds_away"])
+            updated += 1
+        else:
+            db.add(SportEvent(**ev))
+            created += 1
+        db.flush()
+
+    db.commit()
+    return {"created": created, "updated": updated, "problems": problems}
+
+
+def _parse_bulk_line(line: str, body: "BulkIn", db: Session) -> dict:
+    """One line:  Home | Away | 2.10 | 3.40 | 3.60 | 2026-12-07 18:30
+
+    Pipes are used rather than spaces because team names contain spaces. The
+    draw price may be "-" or omitted for two-way sports. The kick-off may be
+    omitted, in which case the default from the form is used.
+    """
+    parts = [p.strip() for p in line.split("|")]
+    if len(parts) < 3:
+        raise ValueError("need at least Home | Away | home-odds")
+    home = parts[0][:80]
+    away = parts[1][:80]
+    if not home or not away:
+        raise ValueError("home and away are both required")
+
+    def price(text: str, label: str) -> float | None:
+        text = (text or "").strip().replace(",", ".")
+        if text in ("", "-", "—", "x", "X"):
+            return None
+        try:
+            v = float(text)
+        except ValueError:
+            raise ValueError(f"{label} odds “{text}” is not a number")
+        if not (1.01 <= v <= MAX_ODDS):
+            raise ValueError(f"{label} odds {v} is outside 1.01–{MAX_ODDS}")
+        return round(v, 2)
+
+    odds_home = price(parts[2], "home")
+    if odds_home is None:
+        raise ValueError("home odds are required")
+    odds_draw = price(parts[3], "draw") if len(parts) > 3 else None
+    odds_away = price(parts[4], "away") if len(parts) > 4 else None
+    # a one-sided market makes no sense: there must be something to bet against
+    if odds_away is None and odds_draw is None:
+        raise ValueError("give draw or away odds as well")
+
+    when_text = parts[5] if len(parts) > 5 and parts[5] else (body.start_at or "")
+    if not when_text:
+        import datetime as _dt
+        start = _dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(hours=2)
+    else:
+        start = _parse_when(when_text)
+
+    league = (body.league or "Manual").strip()[:80]
+    sport = (body.sport or "football").strip().lower()[:20]
+    return {
+        "id": _manual_id(home, away, start),
+        "sport": sport, "league": league, "home": home, "away": away,
+        "start_at": start,
+        "odds_home": odds_home, "odds_draw": odds_draw, "odds_away": odds_away,
+    }
+
+
+def _manual_id(home: str, away: str, start) -> str:
+    """A stable id from the fixture itself, so re-pasting a card updates it.
+
+    Without this, pasting the same league twice would double every match and the
+    player would see each one two times. Same teams at the same kick-off is the
+    same match, by definition.
+    """
+    import hashlib
+    key = f"{home.strip().lower()}|{away.strip().lower()}|{start.isoformat()[:16]}"
+    return "M" + hashlib.sha1(key.encode()).hexdigest()[:15].upper()
 
 
 @sports_admin.get("/tickets")
@@ -3835,4 +4399,5 @@ app.include_router(sports_admin)
 # names created by 'from x import y as z' in the original modules.
 # Emitted last, because they refer to classes defined above.
 PlayerModel = Player
+feed_status = status
 wagering_summary = summary
