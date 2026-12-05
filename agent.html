@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#0f9d58">
+<title>MenBet Agent Desk</title>
+<link rel="manifest" href="manifest.json">
+<meta name="description" content="MenBet agent desk — load credit from your float, see your players and your ledger.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MenBet Agent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+/* ===========================================================================
+   MenBet Agent Desk.
+   A separate page from the player app on purpose: an agent is a shop clerk
+   with a float, not a customer. He must never see the games, the odds, or his
+   own balance looking like play money. Nothing here is decided in the browser:
+   every amount comes from the server.
+   =========================================================================== */
+:root{
+  --bg:#0f9d58; --card:#ffffff; --card2:#f0faf4; --line:#c8e8d6;
+  --brand:#ffbe0b; --brand-dk:#e8a600; --cash:#06c167; --cash-dk:#049e54;
+  --text:#0c1f16; --muted:#5b7a68; --red:#d92d3f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text);
+  font-weight:600;                 /* nothing on this page sits below 600 */
+  padding:12px 12px calc(20px + env(safe-area-inset-bottom));
+  min-height:100vh;
+}
+h1,h2,h3{font-weight:900;margin:0;letter-spacing:-.2px}
+.top{
+  display:flex;align-items:center;gap:10px;
+  background:#0b7a44;color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:12px;
+}
+.top .brand{font-size:19px;font-weight:900}
+.top .brand b{color:var(--brand)}
+.top .tag{
+  margin-left:auto;background:var(--brand);color:#0c1f16;
+  font-size:11px;font-weight:900;letter-spacing:.4px;
+  padding:4px 9px;border-radius:99px;text-transform:uppercase;
+}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.hero{background:var(--brand);border-color:var(--brand-dk);color:#0c1f16}
+.card.hero .lbl{font-size:12px;font-weight:900;letter-spacing:.6px;opacity:.75}
+.card.hero .amt{font-size:34px;font-weight:900;line-height:1.1;margin-top:2px}
+label{display:block;font-size:13px;margin:10px 0 5px;color:var(--muted);font-weight:800}
+input,select{
+  width:100%;padding:13px 12px;border:2px solid var(--line);border-radius:11px;
+  font-size:16px;font-weight:700;background:var(--card2);color:var(--text);
+  font-family:inherit;
+}
+input:focus,select:focus{outline:none;border-color:var(--cash);background:#fff}
+button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius:12px;cursor:pointer}
+.btn{width:100%;padding:15px;background:var(--cash);color:#fff;margin-top:12px}
+.btn:active{background:var(--cash-dk)}
+.btn[disabled]{opacity:.55}
+.btn.sec{background:#fff;color:var(--text);border:2px solid var(--line)}
+.btn.warn{background:var(--red);color:#fff}
+.chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.chip{
+  flex:1;min-width:60px;padding:11px 4px;background:var(--card2);
+  border:2px solid var(--line);border-radius:11px;font-size:15px;font-weight:900;color:var(--text);
+}
+.chip:active{background:var(--brand);border-color:var(--brand-dk)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.tiny{font-size:11.5px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.grow{flex:1;min-width:0}
+.pill{
+  background:var(--card2);border:1.5px solid var(--line);border-radius:99px;
+  padding:3px 10px;font-size:12px;font-weight:900
+}
+.good{color:var(--cash)} .bad{color:var(--red)}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(90px);
+  background:#0c1f16;color:#fff;padding:13px 18px;border-radius:12px;
+  font-weight:800;font-size:14.5px;max-width:90vw;text-align:center;
+  transition:transform .22s ease;z-index:99;box-shadow:0 8px 24px #0004;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.bad{background:var(--red)}
+.hide{display:none !important}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">Men<b>Bet</b></div>
+  <div class="tag">Agent</div>
+</div>
+
+<!-- ---------------- sign in ---------------- -->
+<div id="signin">
+  <div class="card">
+    <h2>🏪 Agent sign in</h2>
+    <p class="muted small" style="margin:6px 0 0">
+      Your agent code and PIN. This desk loads credit from your own float —
+      it is not a player account.
+    </p>
+    <label>Agent code</label>
+    <input id="code" placeholder="AG-1001" autocapitalize="characters" autocomplete="username">
+    <label>PIN</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6"
+           placeholder="••••" autocomplete="current-password">
+    <button class="btn" id="go" onclick="signIn()">Sign in</button>
+    <p class="tiny muted" style="margin:12px 0 0;text-align:center">
+      No code yet? The operator creates agents from the MenBet console.
+    </p>
+  </div>
+</div>
+
+<!-- ---------------- desk ---------------- -->
+<div id="desk" class="hide">
+  <div class="card hero">
+    <div class="lbl">FLOAT AVAILABLE</div>
+    <div class="amt" id="float">0.00</div>
+    <div class="tiny" id="agentName" style="opacity:.8;margin-top:2px"></div>
+  </div>
+
+  <div class="card">
+    <h3>⚡ Load credit</h3>
+    <label>Player phone</label>
+    <input id="p-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX">
+    <label>Amount (ETB)</label>
+    <input id="p-amount" type="tel" inputmode="decimal" placeholder="50">
+    <div class="chips">
+      <button class="chip" onclick="setAmt(10)">10</button>
+      <button class="chip" onclick="setAmt(20)">20</button>
+      <button class="chip" onclick="setAmt(50)">50</button>
+      <button class="chip" onclick="setAmt(100)">100</button>
+    </div>
+    <button class="btn" id="creditBtn" onclick="loadCredit()">Load the player</button>
+    <p class="tiny muted" style="margin:8px 0 0">
+      Only players registered under your code. The money leaves your float
+      immediately — it cannot be undone from this screen.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>👥 My players <span class="pill" id="playerCount">0</span></h3>
+    <div id="players"></div>
+  </div>
+
+  <div class="card">
+    <h3>🧾 Last moves</h3>
+    <div id="ledger"></div>
+  </div>
+
+  <button class="btn sec" onclick="signOut()">Sign out</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===========================================================================
+   1. CONFIG
+   =========================================================================== */
+const API = 'https://menbet-api2.onrender.com';
+
+/* ===========================================================================
+   2. state — the token is the only thing kept; every figure is asked for
+   =========================================================================== */
+const S = { token: null };
+
+const KEYS = { token: 'mb_agent_token' };
+function save(t){ try{ localStorage.setItem(KEYS.token, t) }catch(e){} }
+function load(){ try{ return localStorage.getItem(KEYS.token) }catch(e){ return null } }
+function wipe(){ try{ localStorage.removeItem(KEYS.token) }catch(e){} }
+
+const $ = id => document.getElementById(id);
+const fmt = v => { const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : '0.00' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+let toastTimer = null;
+function toast(msg, bad) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 3200);
+}
+
+/* One place where every request is made, so a dead connection reads as a
+   sentence a shop clerk can act on instead of "Failed to fetch". */
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  let res;
+  try {
+    res = await fetch(API + path, Object.assign({}, opts, { headers }));
+  } catch (e) {
+    throw new Error('No connection. Check your internet.');
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (res.status === 401) {
+    if (S.token) { signOut(true); throw new Error('Session ended — sign in again.'); }
+    throw new Error((data && data.detail) || 'Wrong code or PIN.');
+  }
+  if (!res.ok) {
+    const d = data && data.detail;
+    throw new Error(typeof d === 'string' ? d : 'That did not work. Try again.');
+  }
+  return data;
+}
+
+/* ===========================================================================
+   3. sign in
+   =========================================================================== */
+async function signIn() {
+  const code = ($('code').value || '').trim().toUpperCase();
+  const pin = ($('pin').value || '').trim();
+  if (!code) return toast('Enter your agent code', 1);
+  if (!pin) return toast('Enter your PIN', 1);
+  const btn = $('go');
+  btn.disabled = true;
+  try {
+    const r = await (await fetch(API + '/api/auth/agent-login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, pin }),
+    })).json().catch(() => ({}));
+    if (!r.token) throw new Error(r.detail || 'Wrong code or PIN.');
+    S.token = r.token; save(r.token);
+    $('pin').value = '';
+    await openDesk();
+  } catch (e) {
+    if (/No connection|internet/i.test(e.message)) toast(e.message, 1);
+    else toast(e.message || 'Wrong code or PIN.', 1);
+    btn.disabled = false;
+  }
+}
+
+function signOut(silent) {
+  S.token = null; wipe();
+  $('desk').classList.add('hide');
+  $('signin').classList.remove('hide');
+  const b = $('go'); if (b) b.disabled = false;
+  if (!silent) toast('Signed out');
+}
+
+function setAmt(v) { $('p-amount').value = String(v); }
+
+/* ===========================================================================
+   4. the desk
+   =========================================================================== */
+async function openDesk() {
+  $('signin').classList.add('hide');
+  $('desk').classList.remove('hide');
+  await refresh();
+}
+
+async function refresh() {
+  try {
+    const [ledger, players] = await Promise.all([
+      api('/api/agent/ledger'),
+      api('/api/agent/players'),
+    ]);
+    $('float').textContent = fmt(ledger.float_etb);
+    $('playerCount').textContent = players.players.length;
+
+    $('players').innerHTML = players.players.length
+      ? players.players.map(p => `
+        <div class="row">
+          <div class="grow">
+            <div>${esc(p.name)}</div>
+            <div class="tiny muted">${esc(p.phone)}</div>
+          </div>
+          <div class="good">${fmt(p.balance_etb)}</div>
+        </div>`).join('')
+      : '<p class="small muted" style="margin:6px 0 0">Nobody yet.</p>';
+
+    $('ledger').innerHTML = ledger.entries.length
+      ? ledger.entries.slice(0, 20).map(e => `
+        <div class="row">
+          <div class="grow tiny muted">${esc(e.reason)}</div>
+          <div class="${Number(e.delta_etb) < 0 ? 'bad' : 'good'}">
+            ${Number(e.delta_etb) > 0 ? '+' : ''}${fmt(e.delta_etb)}
+          </div>
+        </div>`).join('')
+      : '<p class="small muted" style="margin:6px 0 0">No movements yet.</p>';
+  } catch (e) {
+    toast(e.message, 1);
+  }
+}
+
+async function loadCredit() {
+  const phone = ($('p-phone').value || '').trim();
+  const amount = ($('p-amount').value || '').trim();
+  if (!phone) return toast('Enter the player phone number', 1);
+  if (phone.replace(/\D/g, '').length < 9) return toast('That phone number is too short', 1);
+  if (!amount) return toast('Enter an amount', 1);
+  if (!(Number(amount) > 0)) return toast('Enter an amount above zero', 1);
+
+  const btn = $('creditBtn');
+  btn.disabled = true;
+  try {
+    const r = await api('/api/agent/credit', {
+      method: 'POST',
+      body: JSON.stringify({ phone, amount_etb: amount }),
+    });
+    toast(`${r.player} now has ${fmt(r.player_balance_etb)} ETB`, 0);
+    $('p-phone').value = '';
+    $('p-amount').value = '';
+    await refresh();
+  } catch (e) {
+    toast(e.message, 1);
+  }
+  btn.disabled = false;
+}
+
+/* ===========================================================================
+   5. boot
+   =========================================================================== */
+S.token = load();
+if (S.token) openDesk();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6527060af737545',t:'MTc5NjQ2NzI5Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6527060af737545',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
