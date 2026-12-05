@@ -3719,7 +3719,9 @@ app.add_middleware(
     allow_origins=origins,
     allow_credentials=False,          # we use bearer tokens, not cookies
     allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type", "X-Owner-Pin"],
+    # X-Staff-Pin is the staff operator PIN. Without it here the browser blocks
+    # the preflight and the console can only report "Failed to fetch".
+    allow_headers=["Authorization", "Content-Type", "X-Owner-Pin", "X-Staff-Pin"],
 )
 
 # Payment screenshots are stored IN the database (see Deposit.proof_blob) because
