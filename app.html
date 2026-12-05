@@ -337,6 +337,35 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .crashbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
 .crashbar.won i{background:var(--cash)}
 
+/* ---------- aviator sky ---------- */
+.sky{
+  position:relative;height:190px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(#bfe9ff,#e8f7ff 60%,#f0faf4);
+  border:2px solid var(--line);margin:4px 0 6px;
+}
+.sky.boom{background:linear-gradient(#3a1a1a,#5b2020 70%,#7a2a2a)}
+.sky.land{background:linear-gradient(#c9f5d8,#e8fdf0 60%,#f0faf4)}
+.trail{
+  position:absolute;left:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,#06c167,#ffbe0b);
+  transition:width .12s linear;border-radius:0 3px 3px 0;
+}
+.sky.boom .trail{background:var(--red)}
+.plane{
+  position:absolute;font-size:30px;line-height:1;
+  transition:left .12s linear,bottom .12s linear;
+  filter:drop-shadow(0 3px 6px rgba(12,31,22,.25));
+}
+.sky.fly .plane{animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{from{transform:rotate(-8deg)}to{transform:rotate(2deg)}}
+.multbig{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:40px;font-weight:900;letter-spacing:-1px;color:#0c1f16;
+}
+.multbig.gold{color:#b57d00}
+.multbig.green{color:var(--cash)}
+.multbig.red{color:#ff6b6b}
+
 /* ---------- spin wheel ---------- */
 .wheelwrap{display:flex;justify-content:center;margin:8px 0 14px}
 .wheel{
@@ -970,7 +999,8 @@ async function placeBet(eventId, selection, odds) {
 function renderGames() {
   const t = S.gamesTab;
   const tabs = [
-    ['keno', '🔢 Keno'], ['cars', '🏎️ Cars'], ['dogs', '🐕 Dogs'], ['horses', '🐎 Horses'],
+    ['keno', '🔢 Keno'], ['aviator', '✈️ Aviator'],
+    ['cars', '🏎️ Cars'], ['dogs', '🐕 Dogs'], ['horses', '🐎 Horses'],
     ['crash', '🚀 Crash'], ['spin', '🎡 Spin'], ['crates', '🎁 Crates'],
   ];
   $('v-games').innerHTML = `
@@ -980,7 +1010,8 @@ function renderGames() {
     </div>
     <div id="g-body"></div>
   `;
-  ({ keno: renderKeno, crash: renderCrash, spin: renderSpin, crates: renderCrates,
+  ({ keno: renderKeno, aviator: renderAviator,
+     crash: renderCrash, spin: renderSpin, crates: renderCrates,
      cars: renderRace, dogs: renderRace, horses: renderRace })[t]();
 }
 
@@ -1359,6 +1390,145 @@ function crashCash() {
   clearInterval(C.timer);
   C.running = false;
   renderCrash();
+}
+
+/* ---------- AVIATOR ----------
+   Same maths as crash, different product: the plane flies while the multiplier
+   climbs, and the player's cash-out point is fixed BEFORE the flight starts.
+   The server draws the crash point from the same fair-by-construction
+   distribution, so a fixed target of c returns exactly (100 - edge)% on average
+   no matter which target the player picks. The flight animation is theatre: the
+   result is already sealed server-side by the time the plane moves.
+   --------------------------------------------------------------------------- */
+const A = {
+  phase: 'idle',     // idle | flying | won | lost
+  mult: 1.0, crashAt: null, target: 2.0, stake: 20,
+  timer: null, last: '', busy: false,
+};
+
+/* Cash-out targets worth offering: a low one for grinders, a high one for the
+   player who wants the story. The price shown is honest - the chance of
+   reaching each target is (100 - edge)/target. */
+const A_TARGETS = [1.5, 2, 3, 5, 10];
+
+function aviatorReset() {
+  clearInterval(A.timer);
+  A.phase = 'idle'; A.mult = 1.0; A.crashAt = null;
+  renderAviator();
+}
+
+function renderAviator() {
+  if (!S.me) { $('g-body').innerHTML = loginPromptHTML(); return; }
+  const floor = minBet();
+  if (!(A.stake >= floor)) A.stake = floor;
+
+  // the plane climbs along a fixed arc as the multiplier grows; both stop at 1.0
+  const climb = Math.min(100, Math.log(Math.max(1, A.mult)) * 62);
+  const live = A.phase === 'flying';
+  const won = A.phase === 'won';
+  const lost = A.phase === 'lost';
+
+  $('g-body').innerHTML = `
+    <div class="card">
+      <div class="sky ${live ? 'fly' : lost ? 'boom' : won ? 'land' : ''}">
+        <div class="trail" style="width:${climb}%"></div>
+        <div class="plane" style="left:calc(${climb}% - 16px);bottom:calc(${climb * 0.62}% - 8px)">
+          ${lost ? '💥' : '✈️'}
+        </div>
+        <div class="multbig ${live ? 'gold' : won ? 'green' : lost ? 'red' : ''}">
+          ${live || won || lost ? A.mult.toFixed(2) + '×' : '1.00×'}
+        </div>
+      </div>
+      <div class="tiny muted" style="text-align:center;margin:6px 0 10px">
+        ${live ? 'In the air — auto cash-out will fire at ' + A.target.toFixed(2) + '×'
+          : won ? 'Cashed out ✅'
+          : lost ? 'Crashed at ' + Number(A.crashAt || 0).toFixed(2) + '×'
+          : 'Pick your auto cash-out, then take off'}
+      </div>
+
+      ${A.phase === 'idle' ? `
+        <label>Auto cash-out at</label>
+        <div class="chips">
+          ${A_TARGETS.map(v => `<button class="chip ${A.target === v ? 'on' : ''}"
+            onclick="A.target=${v};renderAviator()">${v.toFixed(1)}×</button>`).join('')}
+        </div>
+        <label>Stake (ETB) — minimum ${floor}</label>
+        <input id="av-stake" type="tel" inputmode="decimal" value="${A.stake}">
+        <div class="chips">
+          ${[floor, floor * 5, floor * 10, floor * 50].map(v =>
+            `<button class="chip" onclick="$('av-stake').value='${v}'">${v}</button>`).join('')}
+        </div>
+        <button class="btn" id="av-go" onclick="aviatorPlay()">✈️ Take off</button>
+      ` : live ? `
+        <button class="btn sec" disabled>Flying… cash-out is automatic</button>
+      ` : `
+        <button class="btn" onclick="aviatorReset()">Fly again</button>
+      `}
+    </div>
+
+    ${A.last ? `<div class="card" style="text-align:center">${A.last}</div>` : ''}
+
+    <div class="card tiny muted">
+      Your cash-out point goes to the server <b>before</b> the plane moves, so the
+      crash point is drawn by the server and cannot be changed from this phone.
+      A target of ${A.target.toFixed(2)}× pays about
+      ${(100 * (1 - 0.16) / A.target).toFixed(0)}% of the time.
+    </div>
+  `;
+}
+
+async function aviatorPlay() {
+  if (!S.me) return needLogin();
+  if (A.phase === 'flying') return;
+  const floor = minBet();
+  const stake = Number(($('av-stake') && $('av-stake').value) || 0);
+  if (!(stake > 0)) return toast('Enter a stake', 1);
+  if (stake < floor) return toast(`Minimum bet is ${floor} ETB`, 1);
+  const target = A.target;
+
+  A.stake = stake; A.phase = 'flying'; A.mult = 1.0;
+  A.crashAt = null; A.last = ''; A.busy = true;
+  renderAviator();
+
+  clearInterval(A.timer);
+  A.timer = setInterval(() => {
+    if (A.phase !== 'flying') return;
+    // climbs fast early, slows as it grows - the same feel as the crash game
+    A.mult = Math.min(A.mult + 0.03 + A.mult * 0.004, 200);
+    if (S.view === 'games' && S.gamesTab === 'aviator') renderAviator();
+  }, 90);
+
+  // the phone sends only the intent: the stake and the point to cash out at
+  setTimeout(async () => {
+    clearInterval(A.timer);
+    if (A.phase !== 'flying') return;
+    try {
+      const r = await api('/api/games/round', {
+        method: 'POST',
+        json: { game: 'aviator', stake_etb: String(stake), cashout_at: target },
+      });
+      const crashed = Number(r.outcome.crash_at);
+      A.crashAt = crashed;
+      if (r.outcome.won) {
+        A.phase = 'won'; A.mult = target;
+        A.last = `<div class="green" style="font-weight:900;font-size:16px">
+            🎉 Flew to ${target.toFixed(2)}× — +${fmt(r.payout_etb)} ETB</div>
+          <div class="tiny muted">It crashed at ${crashed.toFixed(2)}×</div>`;
+      } else {
+        A.phase = 'lost'; A.mult = crashed;
+        A.last = `<div class="red" style="font-weight:900;font-size:16px">
+            💥 Crashed at ${crashed.toFixed(2)}×</div>
+          <div class="tiny muted">You needed ${target.toFixed(2)}× — stake lost</div>`;
+      }
+      setBalance(r.balance_etb);
+    } catch (e) {
+      A.phase = 'idle';
+      toast(e.message, 1);
+    } finally {
+      A.busy = false;
+      renderAviator();
+    }
+  }, Math.min(2400, 700 + target * 400));
 }
 
 /* ---------- SPIN ---------- */
@@ -1995,6 +2165,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65263ff5e6b4b73',t:'MTc5NjQ2Njc4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65263ff5e6b4b73',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6528ed22ab1aea6',t:'MTc5NjQ2ODUzOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6528ed22ab1aea6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
