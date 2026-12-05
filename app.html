@@ -455,6 +455,11 @@ const BRAND_HTML = 'Men<b>Bet</b>';
    =========================================================================== */
 const LS = {
   get k(){ return 'rb_token'; },
+  /* Who the token belongs to: 'player' or 'agent'. Kept beside the token so a
+     reload cannot turn an agent session into a player one. */
+  get s(){ return 'rb_scope'; },
+  readScope(){ try{ return localStorage.getItem('rb_scope') }catch(e){ return null } },
+  writeScope(v){ try{ localStorage.setItem('rb_scope', v) }catch(e){} },
   read(){ try{ return localStorage.getItem(this.k) }catch(e){ return null } },
   write(v){ try{ localStorage.setItem(this.k, v) }catch(e){} },
   clear(){ try{ localStorage.removeItem(this.k) }catch(e){} },
@@ -462,6 +467,7 @@ const LS = {
 
 const S = {
   token: LS.read(),
+  scope: LS.readScope(),   // 'player' | 'agent' | null
   me: null,          // /api/auth/me response
   bal: '0.00',
   config: null,
@@ -563,7 +569,8 @@ function renderTopRight() {
       <div class="tr">
         <button class="ghost" onclick="openAuth('login')">Login</button>
         <button class="solid" onclick="openAuth('signup')">Register</button>
-      </div>`;
+      </div>
+`;
   }
 }
 
@@ -579,10 +586,136 @@ function go(v) {
 }
 
 /* ===========================================================================
+   4b. AGENT DESK
+   An agent is not a player with extra powers: he has his own login, his own
+   float, and his own players. This screen is deliberately narrow - load credit
+   from float, and see the ledger - because money that moves by hand is money
+   that must be explainable afterwards.
+   =========================================================================== */
+function openAgentLogin() {
+  openSheet(`
+    <h3>🏪 Agent sign in</h3>
+    <p class="muted small">Agents load credit from their own float. If you are a player, use Login.</p>
+    <label>Agent code</label>
+    <input id="a-code" placeholder="AG-1001" autocapitalize="characters">
+    <label>PIN</label>
+    <input id="a-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+    <button class="btn" id="a-go" onclick="agentLogin()">Sign in as agent</button>
+    <button class="btn sec" style="margin-top:8px" onclick="closeSheet()">Cancel</button>
+  `);
+}
+
+async function agentLogin() {
+  const code = ($('a-code').value || '').trim().toUpperCase();
+  const pin = ($('a-pin').value || '').trim();
+  if (!code) return toast('Enter your agent code', 1);
+  if (!pin) return toast('Enter your PIN', 1);
+  const btn = $('a-go'); btn.disabled = true;
+  try {
+    const r = await fetch(API + '/api/auth/agent-login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, pin }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail || 'Agent sign-in failed');
+    S.token = j.token; S.me = null; S.scope = 'agent';
+    LS.write(j.token); LS.writeScope('agent');
+    closeSheet();
+    toast('Agent signed in', 2);
+    go('bets');
+    renderAgent();
+  } catch (e) { toast(e.message, 1); btn.disabled = false; }
+}
+
+async function renderAgent() {
+  const el = $('v-bets');
+  el.innerHTML = '<div class="card"><b>Loading agent desk…</b></div>';
+  try {
+    const [me, players, ledger] = await Promise.all([
+      api('/api/agent/ledger'),                 // carries the float
+      api('/api/agent/players'),
+      api('/api/agent/ledger'),
+    ]);
+    el.innerHTML = `
+      <div class="card" style="background:var(--brand);color:#0c1f16">
+        <div class="muted small" style="color:#0c1f16bb">FLOAT AVAILABLE</div>
+        <div style="font-size:30px;font-weight:900">${fmt(ledger.float_etb)} ETB</div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">⚡ Load credit</h3>
+        <label>Player phone</label>
+        <input id="ac-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX">
+        <label>Amount (ETB)</label>
+        <input id="ac-amount" type="tel" inputmode="decimal" placeholder="50">
+        <div class="chips" style="margin:8px 0">
+          ${[10, 20, 50, 100].map(v =>
+            `<button class="chip" onclick="$('ac-amount').value='${v}'">${v}</button>`).join('')}
+        </div>
+        <button class="btn" id="ac-go" onclick="agentCredit()">Load the player</button>
+        <p class="muted small" style="margin:8px 0 0">Only players registered under your code.
+        The money comes out of your float immediately.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">👥 My players (${players.players.length})</h3>
+        ${players.players.length ? players.players.map(p => `
+          <div class="row" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+            <div style="flex:1">
+              <div style="font-weight:700">${esc(p.name)}</div>
+              <div class="muted small">${esc(p.phone)}</div>
+            </div>
+            <div style="font-weight:900;color:var(--cash)">${fmt(p.balance_etb)}</div>
+          </div>`).join('') : '<p class="muted small">Nobody yet. Register players from the console.</p>'}
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">🧾 Last moves</h3>
+        ${ledger.entries.length ? ledger.entries.slice(0, 15).map(e => `
+          <div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)">
+            <span class="muted small" style="flex:1">${esc(e.reason)}</span>
+            <b style="color:${Number(e.delta_etb) < 0 ? 'var(--red)' : 'var(--cash)'}">
+              ${Number(e.delta_etb) > 0 ? '+' : ''}${fmt(e.delta_etb)}</b>
+          </div>`).join('') : '<p class="muted small">No movements yet.</p>'}
+      </div>
+
+      <button class="btn sec" onclick="logoutAgent()">Sign out of agent desk</button>
+    `;
+  } catch (e) {
+    el.innerHTML = `<div class="card"><b>Could not load the agent desk</b>
+      <p class="muted small">${esc(e.message)}</p>
+      <button class="btn sec" onclick="logoutAgent()">Sign out</button></div>`;
+  }
+}
+
+async function agentCredit() {
+  const phone = ($('ac-phone').value || '').trim();
+  const amount = ($('ac-amount').value || '').trim();
+  if (!phone) return toast('Enter the player phone number', 1);
+  if (!amount) return toast('Enter an amount', 1);
+  const btn = $('ac-go'); btn.disabled = true;
+  try {
+    const r = await api('/api/agent/credit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, amount_etb: amount }),
+    });
+    toast(`${r.player} now has ${fmt(r.player_balance_etb)} ETB`, 2);
+    await renderAgent();
+  } catch (e) { toast(e.message, 1); btn.disabled = false; }
+}
+
+function logoutAgent() {
+  S.token = null; S.scope = null; S.me = null;
+  LS.clear(); LS.writeScope('');
+  go('home'); render();
+}
+
+/* ===========================================================================
    5. AUTH
    =========================================================================== */
 function logoutLocal() {
-  S.token = null; S.me = null; LS.clear(); setBalance('0.00');
+  S.token = null; S.me = null; S.scope = null;
+  LS.clear(); LS.writeScope(''); setBalance('0.00');
 }
 
 function openAuth(tab) {
@@ -614,7 +747,7 @@ async function doLogin() {
   $('f-go').disabled = true;
   try {
     const r = await api('/api/auth/login', { method: 'POST', json: { phone, pin } });
-    S.token = r.token; LS.write(r.token);
+    S.token = r.token; S.scope = 'player'; LS.write(r.token); LS.writeScope('player');
     closeSheet();
     await refreshMe();
     toast('Welcome back, ' + r.name.split(' ')[0] + ' 👋', 2);
@@ -635,7 +768,7 @@ async function doSignup() {
     const body = { name, phone, pin };
     if (agent_code) body.agent_code = agent_code;
     const r = await api('/api/auth/signup', { method: 'POST', json: body });
-    S.token = r.token; LS.write(r.token);
+    S.token = r.token; S.scope = 'player'; LS.write(r.token); LS.writeScope('player');
     closeSheet();
     await refreshMe();
     toast('Account created 🎉 Deposit to start playing', 2);
@@ -1499,9 +1632,36 @@ async function openDeposit() {
     <input id="d-amount" type="number" inputmode="decimal" min="10" placeholder="100">
     <label>Transaction ID (from the SMS)</label>
     <input id="d-txid" placeholder="e.g. FT2612ABCD" autocapitalize="characters">
+    <label>Payment screenshot <span style="color:var(--red)">*</span></label>
+    <input id="d-proof" type="file" accept="image/*"
+      onchange="dProofPicked(this.files[0])">
+    <p class="muted small" style="margin:4px 0 0">
+      A photo of the Telebirr / CBE message. No deposit is accepted without it —
+      it is what protects you if a payment is ever questioned.
+    </p>
+    <div id="d-proof-view"></div>
     <button class="btn" id="d-go" onclick="submitDeposit()">Submit for approval</button>
     <button class="btn sec" style="margin-top:8px" onclick="closeSheet()">Cancel</button>
   `);
+}
+
+/* The chosen screenshot, held here until submit. Kept out of the DOM's value
+   because a file input cannot be read back, and a preview reassures the player
+   that the right photo was picked before his money is on the line. */
+let dProofFile = null;
+
+function dProofPicked(file) {
+  dProofFile = file || null;
+  const box = $('d-proof-view');
+  if (!box) return;
+  if (!dProofFile) { box.innerHTML = ''; return; }
+  const kb = Math.round(dProofFile.size / 1024);
+  box.innerHTML = `
+    <div class="card" style="padding:8px;margin-top:8px">
+      <img src="${URL.createObjectURL ? URL.createObjectURL(dProofFile) : ''}" alt="payment screenshot"
+        style="width:100%;max-height:220px;object-fit:contain;border-radius:8px;background:#0002">
+      <div class="muted small" style="margin-top:6px">${kb} KB — tap the box to change it</div>
+    </div>`;
 }
 
 async function submitDeposit() {
@@ -1510,13 +1670,16 @@ async function submitDeposit() {
   const txid = $('d-txid').value.trim();
   if (!amount) return toast('Enter the amount you sent', 1);
   if (txid.length < 4) return toast('Enter the transaction ID', 1);
+  if (!dProofFile) return toast('Attach the payment screenshot', 1);
   const btn = $('d-go'); btn.disabled = true;
   try {
     const fd = new FormData();
     fd.append('method', method);
     fd.append('amount_etb', amount);
     fd.append('txid', txid);
+    fd.append('proof', dProofFile);
     const r = await api('/api/deposits', { method: 'POST', body: fd });
+    dProofFile = null;
     closeSheet();
     toast('Deposit submitted — waiting for approval', 2);
     await refreshMe();
@@ -1637,6 +1800,9 @@ function renderMore() {
     <div class="card" onclick="showPaytables()">
       <div class="row"><span>📊</span><div class="grow">Game payouts &amp; odds</div><span class="muted">›</span></div>
     </div>
+    <div class="card" onclick="openAgentLogin()">
+      <div class="row"><span>🏪</span><div class="grow">${S.scope === 'agent' ? 'Agent desk' : 'I am an agent'}</div><span class="muted">›</span></div>
+    </div>
     <div class="card" onclick="showConfig()">
       <div class="row"><span>⚙️</span><div class="grow">Bonuses &amp; rules</div><span class="muted">›</span></div>
     </div>
@@ -1724,6 +1890,8 @@ async function showConfig() {
 function render() {
   $('brandBox').innerHTML = BRAND_HTML;
   renderTopRight();
+  // An agent has no player profile, so the bets view becomes the agent desk.
+  if (S.scope === 'agent' && S.view === 'bets') { renderAgent(); return; }
   ({ home: renderHome, sports: renderSports, games: renderGames, bets: renderBets, more: renderMore })[S.view]();
 }
 
@@ -1810,6 +1978,7 @@ async function loadEvents() {
 async function boot() {
   render();
   await loadPublic();
+  if (S.scope === 'agent') { S.view = 'bets'; go('bets'); return; }   // straight to the desk
   await refreshMe();
   render();
   await loadEvents();
@@ -1826,6 +1995,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a650b3a34e40ec21',t:'MTc5NjQ0OTA3NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a650b3a34e40ec21',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a65263ff5e6b4b73',t:'MTc5NjQ2Njc4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a65263ff5e6b4b73',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
