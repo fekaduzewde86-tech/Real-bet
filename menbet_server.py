@@ -1336,6 +1336,106 @@ CRATE_PRIZES: list[tuple[float, float]] = [
 ]
 
 
+# --- race games: cars, dogs, horses ---------------------------------------- #
+# The market in Ethiopia is dominated by racing games: 6-8 runners, each with a
+# price, and the player backs one. Rather than fake it as a wheel, the runners
+# carry explicit odds that are tuned to the house edge, and the race itself is
+# animated client-side. The server only ever decides *which runner wins*.
+#
+# odds are "return multiplier if your runner wins". A field sums to more than 1
+# on purpose -- that surplus is the margin.
+RACE_RUNNERS: dict[str, list[str]] = {
+    "cars":   ["Falcon", "Thunder", "Blaze", "Comet", "Viper", "Rocket"],
+    "dogs":   ["Bolt", "Shadow", "Rex", "Dash", "Bandit", "Rusty"],
+    "horses": ["Selam", "Meskel", "Buna", "Abay", "Fikir", "Saba"],
+}
+
+# How often each stall in the field wins. The favourite is a genuine favourite,
+# the outsider a genuine outsider, so a race reads like a race. Sums to 1.
+RACE_WIN_PCT: list[float] = [0.40, 0.26, 0.16, 0.10, 0.055, 0.025]
+
+
+def race_odds(edge_pct: float, runners: int = 6) -> tuple[list[float], list[float]]:
+    """Return (odds, win_probabilities) for a field of `runners`.
+
+    A bet on runner i returns odds_i when it wins and nothing otherwise, so the
+    player's expected return is p_i * odds_i. Paying odds_i = target / p_i makes
+    that exactly `target` (= 100 - edge) for *every* runner, which is what a fair
+    book looks like once the margin is taken out evenly.
+    """
+    if not 2 <= runners <= len(RACE_WIN_PCT):
+        raise GameError(f"a race needs 2..{len(RACE_WIN_PCT)} runners")
+
+    raw = RACE_WIN_PCT[:runners]
+    total = sum(raw)
+    probs = [r / total for r in raw]                     # the real win chances
+    target = max(0.0, min(0.99, (100.0 - edge_pct) / 100.0))
+
+    odds = [round(target / p, 2) for p in probs]
+    if min(odds) < 1.01:
+        raise GameError("house edge too high for a field this short")
+    return odds, probs
+
+
+@dataclass
+class RaceResult:
+    field: str
+    pick: int
+    winner: int
+    runner: str
+    winner_name: str
+    names: list[str]
+    odds: list[float]
+    won: bool
+    multiplier: float
+
+    def as_dict(self) -> dict:
+        return {
+            "kind": "race",
+            "field": self.field,
+            "pick": self.pick,
+            "winner": self.winner,
+            "runner": self.runner,
+            "winner_name": self.winner_name,
+            "names": self.names,
+            "odds": self.odds,
+            "won": self.won,
+            "multiplier": self.multiplier,
+        }
+
+
+def play_race(rng: Rng, edge_pct: float, field: str, pick: int) -> RaceResult:
+    names = RACE_RUNNERS.get(field)
+    if not names:
+        raise GameError(f"unknown race: {field}")
+    try:
+        pick = int(pick)
+    except (TypeError, ValueError):
+        raise GameError("pick a runner in the race")
+    if not 0 <= pick < len(names):
+        raise GameError("pick a runner in the race")
+
+    odds, probs = race_odds(edge_pct, len(names))
+
+    # Draw the winner from the real win chances, then pay the posted price -- the
+    # price the player was shown before they staked.
+    u = rng.float()
+    acc = 0.0
+    winner = len(names) - 1
+    for i, p in enumerate(probs):
+        acc += p
+        if u < acc:
+            winner = i
+            break
+
+    won = winner == pick
+    return RaceResult(
+        field=field, pick=pick, winner=winner,
+        runner=names[pick], winner_name=names[winner], names=list(names),
+        odds=odds, won=won, multiplier=odds[pick] if won else 0.0,
+    )
+
+
 def weighted_table(prizes: list[tuple[float, float]], edge_pct: float) -> list[tuple[float, float]]:
     """Return a normalised table whose exact RTP equals 100 - edge.
 
@@ -1401,6 +1501,7 @@ CRASH = "crash"
 AVIATOR = "aviator"
 SPIN = "spin"
 CRATES = "crates"
+RACE_FIELDS = ("cars", "dogs", "horses")
 
 TABLE_GAMES = {SPIN: SPIN_PRIZES, CRATES: CRATE_PRIZES}
 MULTIPLIER_GAMES = {CRASH, AVIATOR}
@@ -1434,6 +1535,11 @@ def play(rng: Rng, game: str, edge_pct: float, **params) -> dict:
         table = weighted_table(TABLE_GAMES[game], edge_pct)
         res = play_table(rng, table).as_dict()
         res["kind"] = game
+        return res
+
+    if game in RACE_FIELDS:
+        pick = params.get("pick")
+        res = play_race(rng, edge_pct, game, pick).as_dict()
         return res
 
     raise GameError(f"Unknown game '{game}'")
@@ -1631,12 +1737,13 @@ def pay_methods(db: Session = Depends(get_db)):
     return {"methods": out}
 
 
-GAMES = ("keno", "crates", "crash", "aviator", "spin")
+GAMES = ("keno", "crates", "crash", "aviator", "spin", "cars", "dogs", "horses")
 
 # Default margins, per game. Lottery-style games carry a lottery-style margin;
 # games where the player watches the multiplier carry a lower one because it is
 # compared and resented.
-DEFAULT_EDGE = {"keno": 28, "crates": 16, "crash": 16, "aviator": 16, "spin": 17}
+DEFAULT_EDGE = {"keno": 28, "crates": 16, "crash": 16, "aviator": 16, "spin": 17,
+               "cars": 18, "dogs": 18, "horses": 18}
 
 
 def game_edges(db: Session) -> dict[str, int]:
@@ -1674,12 +1781,27 @@ def public_config(db: Session = Depends(get_db)):
 
     weekly_cfg = config(db)
 
+    # The smallest bet anywhere on the platform. The app reads this so its stake
+    # boxes can never offer a stake the server would refuse.
+    row_ms = db.get(Setting, "min_stake_etb")
+    min_stake = "2"
+    if row_ms is not None and str(row_ms.value).strip():
+        try:
+            v = float(str(row_ms.value).strip())
+            if v >= 1:
+                min_stake = f"{v:.2f}".rstrip("0").rstrip(".")
+        except (TypeError, ValueError):
+            pass
+
     edges = game_edges(db)
     # Blended margin, weighted by a guess at how play is split between the games.
-    mix = {"keno": 0.15, "crates": 0.30, "crash": 0.20, "aviator": 0.25, "spin": 0.10}
-    blended = round(sum(edges[g] * mix[g] for g in GAMES), 1)
+    # Every game in GAMES needs a weight or this raises -- keep the two in step.
+    mix = {"keno": 0.15, "crates": 0.25, "crash": 0.18, "aviator": 0.22, "spin": 0.08,
+           "cars": 0.04, "dogs": 0.04, "horses": 0.04}
+    blended = round(sum(edges[g] * mix.get(g, 0.0) for g in GAMES), 1)
 
     return {
+        "min_stake_etb": min_stake,
         "house_edge_pct": blended,          # kept for older clients
         "house_edge_by_game": edges,
         "rtp_pct": 100 - blended,
@@ -1770,7 +1892,23 @@ stake still counts toward bonus wagering.
 games_router = APIRouter(prefix="/api/games", tags=["games"])
 log = logging.getLogger("menbet.games")
 
-MIN_STAKE_ETB = "1"
+# The floor is whatever the owner sets in the console. 2 ETB is the Ethiopian
+# market convention, so that is the shipped default; the absolute floor stays at
+# 1 ETB because a stake below that cannot be expressed in cents.
+MIN_STAKE_ETB = "2"
+MAX_STAKE_ETB_FLOOR = "1"
+
+
+def min_stake_etb(db: Session) -> str:
+    row = db.get(Setting, "min_stake_etb")
+    if row is not None and str(row.value).strip():
+        try:
+            v = float(str(row.value).strip())
+            if v >= float(MAX_STAKE_ETB_FLOOR):
+                return f"{v:.2f}".rstrip("0").rstrip(".")
+        except (TypeError, ValueError):
+            pass
+    return MIN_STAKE_ETB
 MAX_PAYOUT_MULTIPLE = 1000  # a round can never pay more than 1000x the stake
 
 # The old client-reported payout path. Off unless explicitly switched on.
@@ -1787,6 +1925,8 @@ class RoundIn(BaseModel):
     picks: list[int] | None = None   # length validated by the engine -> clean 400
     # crash / aviator
     cashout_at: float | None = None
+    # races (cars / dogs / horses)
+    pick: int | None = None
 
 
 class ManualRoundIn(BaseModel):
@@ -1848,13 +1988,14 @@ def _apply(db: Session, player: Player, game: str, stake: int, payout: int,
     }
 
 
-def _check_stake(player: Player, stake_etb: str) -> int:
+def _check_stake(db: Session, player: Player, stake_etb: str) -> int:
     try:
         stake = to_cents(stake_etb)
     except (ValueError, TypeError, ArithmeticError):
         raise HTTPException(400, "stake_etb must be a number")
-    if stake < to_cents(MIN_STAKE_ETB):
-        raise HTTPException(400, f"Minimum stake is {MIN_STAKE_ETB} ETB")
+    floor = min_stake_etb(db)
+    if stake < to_cents(floor):
+        raise HTTPException(400, f"Minimum stake is {floor} ETB")
     if stake > player.balance_cents:
         raise HTTPException(400, "Not enough balance for that stake")
     return stake
@@ -1862,7 +2003,7 @@ def _check_stake(player: Player, stake_etb: str) -> int:
 
 def _play_and_settle(db: Session, player: Player, r: RoundIn) -> dict:
     """One server-decided round, validated, settled and committed by the caller."""
-    stake = _check_stake(player, r.stake_etb)
+    stake = _check_stake(db, player, r.stake_etb)
     game = r.game.strip().lower()
     edge = _edge_for(db, game)
 
@@ -1871,6 +2012,8 @@ def _play_and_settle(db: Session, player: Player, r: RoundIn) -> dict:
         params["picks"] = r.picks
     if r.cashout_at is not None:
         params["cashout_at"] = r.cashout_at
+    if r.pick is not None:
+        params["pick"] = r.pick
 
     try:
         outcome = play(Rng(), game, edge, **params)
@@ -1892,6 +2035,8 @@ def _play_and_settle(db: Session, player: Player, r: RoundIn) -> dict:
         extra = f"hits {outcome.get('hits')}/{len(outcome.get('picks') or [])}"
     elif "crash_at" in outcome:
         extra = f"crashed at {outcome['crash_at']}x"
+    elif outcome.get("kind") == "race":
+        extra = f"picked {outcome.get('runner')} @ {outcome['odds'][outcome['pick']]}x, {outcome.get('winner_name')} won"
 
     result = _apply(db, player, game, stake, payout, r.round_id, extra)
     return {**result, "outcome": outcome}
@@ -1960,7 +2105,7 @@ def post_round_manual(
                 sess.get("id"), body.game, body.payout_etb)
 
     player = _player_or_401(db, sess)
-    stake = _check_stake(player, body.stake_etb)
+    stake = _check_stake(db, player, body.stake_etb)
     try:
         payout = to_cents(body.payout_etb)
     except (ValueError, TypeError, ArithmeticError):
@@ -1977,6 +2122,23 @@ def post_round_manual(
     if result["wagering_released"]:
         out["message"] = "Wagering complete. Your bonus is now withdrawable."
     return out
+
+
+@games_router.get("/races")
+def races(db: Session = Depends(get_db)):
+    """The three race fields and their prices, so the app can draw the card."""
+    out = {}
+    for field in RACE_FIELDS:
+        edge = _edge_for(db, field)
+        odds, probs = race_odds(edge, len(RACE_RUNNERS[field]))
+        out[field] = {
+            "names": RACE_RUNNERS[field],
+            "odds": odds,
+            "win_pct": [round(p * 100, 2) for p in probs],
+            "house_edge_pct": edge,
+            "rtp_pct": round(100 - edge, 2),
+        }
+    return {"keno": None, "races": out}
 
 
 @games_router.get("/paytables")
@@ -2856,12 +3018,13 @@ def put_settings(
         raise HTTPException(400, "payload must be a JSON object")
 
     allowed_keys = {f"{m}_{f}" for m in PUBLIC_SETTINGS for f in ("account", "holder")}
-    allowed_keys |= {"min_deposit_etb", "max_deposit_etb", "support_telegram",
+    allowed_keys |= {"min_deposit_etb", "max_deposit_etb", "min_stake_etb", "support_telegram",
                      "first_deposit_bonus_pct", "bonus_cap_etb", "bonus_wager_multiplier",
                      "house_edge_pct",
                      "weekly_cashback_enabled", "weekly_cashback_pct",
                      "weekly_cashback_cap_etb", "weekly_cashback_min_stake_etb"}
-    allowed_keys |= {f"house_edge_{g}" for g in ("keno", "crates", "crash", "aviator", "spin")}
+    allowed_keys |= {f"house_edge_{g}" for g in ("keno", "crates", "crash", "aviator", "spin",
+                                                  "cars", "dogs", "horses")}
 
     if "first_deposit_bonus_pct" in data:
         try:
@@ -2870,7 +3033,7 @@ def put_settings(
             raise HTTPException(400, "Bonus percent must be a whole number")
         if not 0 <= pct <= 200:
             raise HTTPException(400, "Bonus percent must be between 0 and 200")
-    for game in ("keno", "crates", "crash", "aviator", "spin"):
+    for game in ("keno", "crates", "crash", "aviator", "spin", "cars", "dogs", "horses"):
         key = f"house_edge_{game}"
         if key in data:
             try:
@@ -2879,6 +3042,14 @@ def put_settings(
                 raise HTTPException(400, f"{game} margin must be a whole number")
             if not 0 <= ge <= 50:
                 raise HTTPException(400, f"{game} margin must be between 0 and 50")
+    if "min_stake_etb" in data:
+        try:
+            ms = float(str(data["min_stake_etb"]).strip() or 0)
+        except ValueError:
+            raise HTTPException(400, "Minimum bet must be a number in ETB")
+        if not 1 <= ms <= 1000:
+            raise HTTPException(400, "Minimum bet must be between 1 and 1000 ETB")
+        data["min_stake_etb"] = f"{ms:.2f}".rstrip("0").rstrip(".")
     for key, lo, hi in (("weekly_cashback_pct", 0, 100),
                         ("weekly_cashback_cap_etb", 0, 100000),
                         ("weekly_cashback_min_stake_etb", 0, 100000)):
@@ -3159,7 +3330,22 @@ sports_admin = APIRouter(prefix="/api/admin/sports", tags=["sports-admin"])
 
 SELECTIONS = ("home", "draw", "away")
 MAX_ODDS = 100.0
-MIN_STAKE_ETB = "10"
+# Sports use the same owner-set floor as the games, so one number in the console
+# covers every bet on the platform. 2 ETB is the market convention in Ethiopia.
+MIN_STAKE_ETB = "2"
+FLOOR_MIN = "1"
+
+
+def _min_stake_etb(db: Session) -> str:
+    row = db.get(Setting, "min_stake_etb")
+    if row is not None and str(row.value).strip():
+        try:
+            v = float(str(row.value).strip())
+            if v >= float(FLOOR_MIN):
+                return f"{v:.2f}".rstrip("0").rstrip(".")
+        except (TypeError, ValueError):
+            pass
+    return MIN_STAKE_ETB
 
 
 # --------------------------------------------------------------------------- #
@@ -3293,8 +3479,9 @@ def place_bet(
         raise HTTPException(409, "Odds for that selection are unavailable")
 
     stake = to_cents(body.stake_etb)
-    if stake < to_cents(MIN_STAKE_ETB):
-        raise HTTPException(400, f"Minimum stake is {MIN_STAKE_ETB} ETB")
+    floor = _min_stake_etb(db)
+    if stake < to_cents(floor):
+        raise HTTPException(400, f"Minimum stake is {floor} ETB")
     if stake > player.balance_cents:
         raise HTTPException(400, "Not enough balance for that stake")
 
