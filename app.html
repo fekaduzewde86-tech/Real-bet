@@ -118,19 +118,21 @@ img{max-width:100%;display:block}
   text-shadow:0 1px 3px rgba(0,40,20,.3)}
 
 /* ---------- game rail (the MelBet pattern) ---------- */
-.rail{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
+/* Compact game tiles: the sports book is the page, so the games rail gets one
+   short row rather than a third of the screen. */
 .tile{
-  flex:0 0 auto;width:104px;background:#ffffff;border:1px solid var(--line);
-  border-radius:13px;overflow:hidden;transition:transform .12s;
-  box-shadow:0 1px 6px rgba(12,31,22,.07);
+  flex:0 0 auto;width:78px;background:#d9f2df;border:2px solid #7cc9a3;
+  border-radius:11px;overflow:hidden;transition:transform .12s;
 }
-.tile:active{transform:scale(.97)}
+.tile:active{transform:scale(.96)}
 .tile .art{
-  height:78px;display:flex;align-items:center;justify-content:center;
-  font-size:30px;background:var(--card2);
+  height:44px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;background:linear-gradient(180deg,#b9e8c9,#a6dfbb);
 }
-.tile .nm{padding:7px 8px 2px;font-size:12.5px;font-weight:900;line-height:1.2;text-align:center}
+.tile .nm{padding:4px 4px 3px;font-size:11px;font-weight:900;line-height:1.15;text-align:center;color:#075c33}
+.tile .cat{display:none}
 .tile .cat{padding:0 8px 8px;font-size:10px;letter-spacing:.8px;text-transform:uppercase;
   color:#b8860b;text-align:center;font-weight:900}
 
@@ -337,6 +339,74 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .crashbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
 .crashbar.won i{background:var(--cash)}
 
+/* ---------- home sport chips + match rows ---------- */
+.segbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.segbar::-webkit-scrollbar{display:none}
+.segbar button{
+  flex:0 0 auto;padding:10px 15px;border-radius:99px;border:2px solid var(--line);
+  background:#fff;color:var(--text);font-size:13.5px;font-weight:900;white-space:nowrap;
+}
+.segbar button.on{background:var(--cash);border-color:var(--cash-dk);color:#fff}
+.segbar button .cnt{
+  margin-left:6px;background:#0c1f1614;border-radius:99px;padding:1px 7px;font-size:11.5px;
+}
+.segbar button.on .cnt{background:#ffffff33}
+
+/* Never white: rows are a soft green that sits inside the mint block, so the
+   whole coupon reads as one green object with darker bands. */
+.mrow{
+  display:flex;align-items:center;gap:6px;padding:7px 10px;
+  background:#f1faf1;border-bottom:1.5px solid #cbe9cf;
+}
+.mrow:last-child{border-bottom:0}
+.mrow:last-child{border-bottom:0}
+.mrow .team{flex:1;min-width:0}
+.mrow .team div{font-size:13.5px;font-weight:800;line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .pick{
+  width:62px;flex:0 0 62px;padding:7px 0;border-radius:10px;
+  border:2px solid #0b7a44;background:#d9f2df;
+  text-align:center;font-size:16px;font-weight:900;color:#075c33;
+  line-height:1.15;
+}
+.mrow .pick .lbl{
+  display:block;font-size:9.5px;color:#075c33;opacity:.7;
+  font-weight:900;line-height:1.1;letter-spacing:.4px;
+}
+.mrow .pick.best{background:var(--brand);border-color:var(--brand-dk);color:#0c1f16}
+.mrow .pick.best .lbl{color:#5c4700;opacity:1}
+.mrow .pick:disabled{opacity:.42}
+.mrow .pick:active{background:var(--brand);border-color:var(--brand-dk)}
+.mrow .more{
+  width:34px;flex:0 0 34px;padding:9px 0;border-radius:10px;border:2px solid var(--line);
+  background:var(--card2);font-size:12px;font-weight:900;color:var(--muted);
+}
+/* A match block. The last version was a pale mint on a green page, which read
+   as white - so the colour now sits where it cannot be missed: a solid green
+   league band, a deeper mint body, and a white row per match. */
+.matchblock{
+  background:linear-gradient(180deg,#f2fbef,#e2f4e4);
+  border:2px solid #7cc9a3;border-radius:12px;
+  padding:0;margin-bottom:9px;overflow:hidden;
+}
+.leaguehd{
+  display:flex;align-items:center;gap:7px;padding:8px 11px;
+  font-size:12.5px;font-weight:900;color:#ffffff;
+  background:linear-gradient(90deg,#0b7a44,#0f9d58);
+  letter-spacing:.2px;
+}
+.leaguehd .cnt{
+  margin-left:auto;background:#ffbe0b;color:#0c1f16;
+  border-radius:99px;padding:1px 8px;font-size:11px;
+}
+.leaguehd .sp{font-size:13px}
+.leaguehd .pill{margin-left:auto}
+
+.closedtag{
+  flex:1;text-align:right;font-size:11.5px;font-weight:900;color:var(--muted);
+  background:#0c1f160d;border-radius:8px;padding:8px 10px;
+}
+
 /* ---------- aviator sky ---------- */
 .sky{
   position:relative;height:190px;border-radius:14px;overflow:hidden;
@@ -508,8 +578,11 @@ const S = {
   tickets: [],
   view: 'home',
   gamesTab: 'keno',
-  sportsTab: 'football',
+  sportsTab: 'all',   // Sports page starts on every sport
   busy: false,
+  filter: 'all',      // home page: all | live | today | tomorrow
+  league: '',         // home page: the league picked in the slider
+  sport: 'all',       // home page: which sport chip is lit
 };
 
 /* ===========================================================================
@@ -821,14 +894,39 @@ async function refreshMe() {
 /* ===========================================================================
    6. HOME
    =========================================================================== */
+/* Sports are not a fixed menu: whatever the operator has published becomes a
+   chip. These are only the names we can draw nicely - an unknown sport still
+   shows, with a plain ball for an icon, so a new league never stays invisible. */
+const SPORT_ICON = {
+  football: '⚽', basketball: '🏀', volleyball: '🏐', tennis: '🎾',
+  boxing: '🥊', athletics: '🏃', cycling: '🚴', cricket: '🏏',
+  hockey: '🏑', handball: '🤾', rugby: '🏉', tabletennis: '🏓',
+  esports: '🎮', other: '🏆',
+};
+const SPORT_LABEL = {
+  football: 'Football', basketball: 'Basketball', volleyball: 'Volleyball',
+  tennis: 'Tennis', boxing: 'Boxing', athletics: 'Athletics',
+  cycling: 'Cycling', cricket: 'Cricket', hockey: 'Hockey',
+  handball: 'Handball', rugby: 'Rugby', tabletennis: 'Table tennis',
+  esports: 'Esports', other: 'Other',
+};
+function sportKey(e) {
+  const k = String((e && e.sport) || 'other').toLowerCase().replace(/\s+/g, '');
+  return k || 'other';
+}
+function sportChip(k, count) {
+  return `${SPORT_ICON[k] || '🏆'} ${SPORT_LABEL[k] || esc(k)} <span class="cnt">${count}</span>`;
+}
+
 function renderHome() {
   const g = [
     ['keno', '🔢', 'Keno', 'keno'],
+    ['aviator', '✈️', 'Aviator', 'aviator'],
+    ['cars', '🏎️', 'Cars', 'race'],
+    ['dogs', '🐕', 'Dogs', 'race'],
+    ['horses', '🐎', 'Horses', 'race'],
     ['crash', '🚀', 'Crash', 'crash'],
-    ['spin', '🎡', 'Spin', 'spin'],
-    ['crates', '🎁', 'Crates', 'crates'],
   ];
-  const cat = { keno: 'KENO', crash: 'CRASH', spin: 'SPIN', crates: 'CRATES' };
   $('v-home').innerHTML = `
     <div id="ticker" class="ticker">
       <span class="dot"></span>
@@ -841,21 +939,27 @@ function renderHome() {
       <p>Sports betting and instant games. Real ETB — deposits by Telebirr or CBE.</p>
     </div>
 
-    <div class="sec"><h2>🏆 Top games</h2>
+    <div id="home-events"><div class="card empty">Loading matches…</div></div>
+
+    <div class="sec" style="margin-top:2px"><h2>🎮 Games</h2>
       <span class="more" onclick="go('games')">See all ›</span></div>
     <div class="rail">
       ${g.map(([k, ic, nm]) => `
         <div class="tile" onclick="pickGame('${k}')">
           <div class="art ${k}">${ic}</div>
           <div class="nm">${nm}</div>
-          <div class="cat">${cat[k]}</div>
+          <div class="cat">${k === 'cars' || k === 'dogs' || k === 'horses' ? 'RACE' : k.toUpperCase()}</div>
         </div>`).join('')}
     </div>
 
-    <div class="sec"><h2>⚽ Football</h2>
-      <span class="more" onclick="go('sports')">All matches ›</span></div>
-    <div id="home-events"><div class="empty">Loading matches…</div></div>
-
+    <div class="segbar" id="home-sports"></div>
+    <div class="segbar" id="home-leagues"></div>
+    <div class="segbar">
+      ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
+         ['tomorrow', 'Tomorrow']].map(([k, l]) =>
+        `<button class="${S.filter === k ? 'on' : ''}"
+          onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
+    </div>
     <div class="promo">
       <div class="ic">🎁</div>
       <div class="grow">
@@ -876,15 +980,172 @@ function renderHome() {
   renderTicker();
 }
 
+/* The match list on the home page, grouped by league the way a printed coupon
+   is. Every price shown here comes from the server; a started match shows no
+   price at all rather than a stale one. */
 function renderHomeEvents() {
   const box = $('home-events');
+  const chips = $('home-sports');
   if (!box) return;
-  const open = S.events.filter(e => e.open_for_bets).slice(0, 3);
-  if (!open.length) {
-    box.innerHTML = `<div class="card empty">No matches open right now. Check back soon.</div>`;
+
+  const now = Date.now();
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(dayStart.getTime() + 86400000);
+
+  const q = (S.q || '').trim().toLowerCase();
+  const hits = e => !q ||
+    String(e.home || '').toLowerCase().includes(q) ||
+    String(e.away || '').toLowerCase().includes(q) ||
+    String(e.league || '').toLowerCase().includes(q) ||
+    String(e.id || '').toLowerCase().includes(q);
+
+  const keep = e => {
+    if (S.league && (e.league || '') !== S.league) return false;
+    if (S.sport && S.sport !== 'all' && sportKey(e) !== S.sport) return false;
+    if (!hits(e)) return false;
+    if (S.filter === 'live') return e.started;
+    if (S.filter === 'today') {
+      const t = e.start_at ? new Date(e.start_at).getTime() : 0;
+      return t >= dayStart.getTime() && t < tomorrow.getTime();
+    }
+    if (S.filter === 'tomorrow') {
+      const t = e.start_at ? new Date(e.start_at).getTime() : 0;
+      return t >= tomorrow.getTime() && t < tomorrow.getTime() + 86400000;
+    }
+    return true;
+  };
+
+  const shown = S.events.filter(keep);
+  const CAP = 40;                      // how many rows one page will draw
+
+  // league slider: every league on the board, one tap away. No typing.
+  const lbar = $('home-leagues');
+  if (lbar) {
+    const lc = {};
+    S.events.forEach(e => {
+      const k = e.league || (SPORT_LABEL[sportKey(e)] || 'Other');
+      lc[k] = (lc[k] || 0) + 1;
+    });
+    const lkeys = Object.keys(lc).sort((a, b) => lc[b] - lc[a]);
+    lbar.innerHTML =
+      `<button class="${!S.league ? 'on' : ''}" onclick="S.league='';renderHomeEvents()">
+         🏟️ All leagues</button>` +
+      lkeys.map(k => `<button class="${S.league === k ? 'on' : ''}"
+         onclick="S.league=${JSON.stringify(k).replace(/"/g, '&quot;')};renderHomeEvents()">
+         ${esc(k)} <span class="cnt">${lc[k]}</span></button>`).join('');
+  }
+
+  // sport chips with honest counts - one per sport the operator publishes
+  if (chips) {
+    const counts = {};
+    S.events.forEach(e => { const k = sportKey(e); counts[k] = (counts[k] || 0) + 1; });
+    const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    chips.innerHTML =
+      `<button class="${S.sport === 'all' ? 'on' : ''}"
+         onclick="S.sport='all';renderHomeEvents()">
+         🔥 All <span class="cnt">${S.events.length}</span></button>` +
+      keys.map(k => `<button class="${S.sport === k ? 'on' : ''}"
+         onclick="S.sport='${k}';renderHomeEvents()">${sportChip(k, counts[k])}</button>`).join('');
+  }
+
+  if (!shown.length) {
+    box.innerHTML = `<div class="card empty">${
+      S.events.length ? 'Nothing in this filter.' : 'No matches open right now. Check back soon.'
+    }</div>`;
     return;
   }
-  box.innerHTML = open.map(e => eventCard(e)).join('');
+
+  // group by league, preserving the server's time order
+  const groups = [];
+  const at = {};
+  shown.slice(0, CAP).forEach(e => {
+    const key = e.league || e.sport || 'Matches';
+    if (at[key] === undefined) { at[key] = groups.length; groups.push({ key, rows: [] }); }
+    groups[at[key]].rows.push(e);
+  });
+
+  box.innerHTML = groups.map(gr => `
+    <div class="matchblock">
+      <div class="leaguehd">
+        <span class="sp">${SPORT_ICON[sportKey(gr.rows[0])] || '🏆'}</span>
+        <span>${esc(gr.key)}</span>
+        <span class="cnt">${gr.rows.length}</span>
+      </div>
+      ${gr.rows.map(e => {
+        const o = e.odds || {};
+        const dis = !e.open_for_bets;
+        const when = e.start_at ? new Date(e.start_at) : null;
+        const live = e.started;
+        const time = live ? '🔴 Live'
+          : when ? when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+        const day = when && !live
+          ? when.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
+
+        // Only the prices that exist become boxes. A match with no price on a
+        // market gets one honest line instead of three dead dashes, and a match
+        // that has kicked off says so once rather than showing three locked
+        // boxes that look like a broken page.
+        const sides = [['home', '1', o.home], ['draw', 'X', o.draw], ['away', '2', o.away]]
+          .filter(([, , price]) => price);
+        // the biggest price on the row is the one a punter hunts for: mark it
+        const top = sides.length ? Math.max(...sides.map(([, , p]) => Number(p))) : 0;
+
+        const price_boxes = dis
+          ? `<span class="closedtag">${live ? '🔴 In play — betting closed' : 'Closed'}</span>`
+          : sides.length
+            ? sides.map(([sel, lbl, price]) => `
+                <button class="pick ${Number(price) === top && sides.length > 1 ? 'best' : ''}"
+                  onclick="betSlip('${esc(e.id)}','${sel}','${esc(e.home)} vs ${esc(e.away)}','${
+                    sel === 'draw' ? 'Draw' : sel === 'home' ? esc(e.home) : esc(e.away)}',${price})">
+                  <span class="lbl">${lbl}</span>${Number(price).toFixed(2)}</button>`).join('')
+            : `<span class="closedtag">Odds coming soon</span>`;
+
+        return `
+        <div class="mrow">
+          <div class="team">
+            <div>${esc(e.home)}</div>
+            <div>${esc(e.away)}</div>
+            <div class="tiny muted" style="font-weight:800">${esc(time)} ${esc(day)}</div>
+          </div>
+          ${price_boxes}
+        </div>`;
+      }).join('')}
+    </div>`).join('')
+    + (shown.length > CAP
+        ? `<div class="card empty">Showing the first ${CAP} of ${shown.length} matches.
+             Use the search box to narrow it down.</div>`
+        : '');
+}
+
+
+/* A booking code: the short ticket number a player reads back to his friend, or
+   types himself to reopen a slip he built earlier. */
+function openCodeTicket() {
+  openSheet(`
+    <h3>🎟️ Booking code</h3>
+    <p class="muted small">Enter the code of a ticket you saved, or read yours out to a friend.</p>
+    <label>Code</label>
+    <input id="bt-code" placeholder="e.g. 7F3K9A" autocapitalize="characters" maxlength="12">
+    <button class="btn" onclick="openCodeLoad()">Open the ticket</button>
+    <button class="btn sec" style="margin-top:8px" onclick="closeSheet()">Cancel</button>
+  `);
+}
+
+async function openCodeLoad() {
+  const code = ($('bt-code').value || '').trim().toUpperCase();
+  if (!code) return toast('Enter a code', 1);
+  if (!S.me) return openAuth('login');
+  try {
+    const r = await api('/api/me/tickets');
+    const tk = (r.tickets || []).find(t => String(t.code || t.id || '').toUpperCase() === code);
+    closeSheet();
+    if (!tk) return toast('No ticket with that code', 1);
+    openSheet(`
+      <h3>🎟️ Ticket ${esc(code)}</h3>
+      ${ticketCard(tk)}
+      <button class="btn sec" style="margin-top:10px" onclick="closeSheet()">Close</button>
+    `);
+  } catch (e) { toast(e.message, 1); }
 }
 
 function pickGame(k) {
@@ -896,20 +1157,27 @@ function pickGame(k) {
    7. SPORTS
    =========================================================================== */
 function renderSports() {
-  const sports = ['football', 'basketball', 'other'];
-  const filtered = S.events.filter(e =>
-    S.sportsTab === 'other' ? !['football', 'basketball'].includes((e.sport || '').toLowerCase())
-                            : (e.sport || '').toLowerCase() === S.sportsTab);
+  // Every sport that has a match on the board, not a hard-coded three.
+  const counts = {};
+  S.events.forEach(e => { const k = sportKey(e); counts[k] = (counts[k] || 0) + 1; });
+  const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  const tab = S.sportsTab || 'all';
+  const filtered = tab === 'all' ? S.events
+                                 : S.events.filter(e => sportKey(e) === tab);
 
   $('v-sports').innerHTML = `
-    <div class="sec"><h2>⚽ Sportsbook</h2></div>
-    <div class="tabs">
-      ${sports.map(s => `<button class="${S.sportsTab === s ? 'on' : ''}"
-        onclick="S.sportsTab='${s}';renderSports()">${s === 'other' ? '🎯 Other' : s === 'football' ? '⚽ Football' : '🏀 Basketball'}</button>`).join('')}
+    <div class="sec"><h2>🏆 Sportsbook</h2></div>
+    <div class="segbar">
+      <button class="${tab === 'all' ? 'on' : ''}"
+        onclick="S.sportsTab='all';renderSports()">
+        🔥 All <span class="cnt">${S.events.length}</span></button>
+      ${keys.map(k => `<button class="${tab === k ? 'on' : ''}"
+        onclick="S.sportsTab='${k}';renderSports()">${sportChip(k, counts[k])}</button>`).join('')}
     </div>
     ${filtered.length
       ? filtered.map(e => eventCard(e)).join('')
-      : `<div class="empty">No ${S.sportsTab} matches available right now.</div>`}
+      : `<div class="empty">Nothing in ${tab === 'all' ? 'the sportsbook' :
+           esc(SPORT_LABEL[tab] || tab)} right now.</div>`}
     <div class="card tiny muted" style="margin-top:14px">
       Odds are locked the moment a match kicks off. All bets are settled by the server.
     </div>
@@ -2166,5 +2434,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6528ed22ab1aea6',t:'MTc5NjQ2ODUzOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6528ed22ab1aea6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a654a9335d79f285',t:'MTc5NjQ5MDU5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a654a9335d79f285',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
