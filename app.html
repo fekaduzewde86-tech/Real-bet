@@ -145,7 +145,7 @@ img{max-width:100%;display:block}
 
 /* ---------- winners ticker ---------- */
 .ticker{
-  display:flex;align-items:center;gap:9px;background:#ffffff;border:1px solid var(--line);
+  display:flex;align-items:center;gap:9px;background:#d9f2df;border:2px solid #7cc9a3;
   border-radius:11px;padding:9px 12px;margin-bottom:12px;overflow:hidden;
   box-shadow:0 1px 6px rgba(12,31,22,.06);
 }
@@ -361,8 +361,11 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .mrow:last-child{border-bottom:0}
 .mrow:last-child{border-bottom:0}
 .mrow .team{flex:1;min-width:0}
-.mrow .team div{font-size:13.5px;font-weight:800;line-height:1.4;
+/* Team names must be dark green on the pale row. They were inheriting the
+   header's white and vanishing into the background on a real phone. */
+.mrow .team div{font-size:13.5px;font-weight:800;line-height:1.4;color:#075c33;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .team .when{font-size:11.5px;font-weight:800;color:#5b7a68;margin-top:1px}
 .mrow .pick{
   width:62px;flex:0 0 62px;padding:7px 0;border-radius:10px;
   border:2px solid #0b7a44;background:#d9f2df;
@@ -928,38 +931,39 @@ function renderHome() {
     ['crash', '🚀', 'Crash', 'crash'],
   ];
   $('v-home').innerHTML = `
-    <div id="ticker" class="ticker">
-      <span class="dot"></span>
-      <span class="txt" id="tickerTxt">Play and your win could be next</span>
-    </div>
+    ${S.wins.length ? `
+      <div id="ticker" class="ticker">
+        <span class="dot"></span>
+        <span class="txt" id="tickerTxt"></span>
+      </div>` : ''}
 
     <div class="hero">
       <span class="badge">25% BONUS</span>
       <h1>Welcome to ${BRAND}</h1>
-      <p>Sports betting and instant games. Real ETB — deposits by Telebirr or CBE.</p>
+      <p>Sports betting and instant games. Real ETB — Telebirr or CBE.</p>
+    </div>
+
+    <div class="segbar" id="home-sports"></div>
+    <div class="segbar" id="home-leagues"></div>
+    <div class="segbar" id="home-when">
+      ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
+         ['tomorrow', 'Tomorrow']].map(([k, l]) =>
+        `<button class="${S.filter === k ? 'on' : ''}"
+          onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
     </div>
 
     <div id="home-events"><div class="card empty">Loading matches…</div></div>
 
-    <div class="sec" style="margin-top:2px"><h2>🎮 Games</h2>
+    <div class="sec" style="margin-top:4px"><h2>🎮 Games</h2>
       <span class="more" onclick="go('games')">See all ›</span></div>
     <div class="rail">
       ${g.map(([k, ic, nm]) => `
         <div class="tile" onclick="pickGame('${k}')">
           <div class="art ${k}">${ic}</div>
           <div class="nm">${nm}</div>
-          <div class="cat">${k === 'cars' || k === 'dogs' || k === 'horses' ? 'RACE' : k.toUpperCase()}</div>
         </div>`).join('')}
     </div>
 
-    <div class="segbar" id="home-sports"></div>
-    <div class="segbar" id="home-leagues"></div>
-    <div class="segbar">
-      ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
-         ['tomorrow', 'Tomorrow']].map(([k, l]) =>
-        `<button class="${S.filter === k ? 'on' : ''}"
-          onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
-    </div>
     <div class="promo">
       <div class="ic">🎁</div>
       <div class="grow">
@@ -1048,21 +1052,52 @@ function renderHomeEvents() {
          onclick="S.sport='${k}';renderHomeEvents()">${sportChip(k, counts[k])}</button>`).join('');
   }
 
-  if (!shown.length) {
-    box.innerHTML = `<div class="card empty">${
-      S.events.length ? 'Nothing in this filter.' : 'No matches open right now. Check back soon.'
-    }</div>`;
+  // With no matches at all, three empty sliders and a blank card look broken.
+  // Show one honest line instead, and bring the whole book back the moment a
+  // match is published.
+  if (!S.events.length) {
+    if (chips) chips.innerHTML = '';
+    if (lbar) lbar.innerHTML = '';
+    const when = $('home-when'); if (when) when.innerHTML = '';
+    box.innerHTML = `<div class="card empty">
+      <b>No matches published yet</b>
+      <div class="tiny muted" style="margin-top:4px">
+        The sportsbook fills up as soon as the operator adds matches.
+        The games below are open right now.
+      </div></div>`;
     return;
   }
 
-  // group by league, preserving the server's time order
-  const groups = [];
-  const at = {};
-  shown.slice(0, CAP).forEach(e => {
+  if (!shown.length) {
+    box.innerHTML = `<div class="card empty">Nothing in this filter — try All.</div>`;
+    return;
+  }
+
+  // A page ordered by kick-off time alone is a random-looking pile of leagues:
+  // a Champions League tie at 20:45 sits above a Premier League one at 22:00.
+  // The house rule is league first, then time inside each league - which is how
+  // a punter actually reads a coupon.
+  const RANK = ['premier league', 'la liga', 'serie a', 'champions league',
+                'bundesliga', 'ligue 1', 'europa league'];
+  const rankOf = k => {
+    const low = String(k).toLowerCase();
+    for (let i = 0; i < RANK.length; i++) if (low.includes(RANK[i])) return i;
+    return RANK.length;
+  };
+
+  const rows = shown.slice(0, CAP);
+  const byLeague = {};
+  rows.forEach(e => {
     const key = e.league || e.sport || 'Matches';
-    if (at[key] === undefined) { at[key] = groups.length; groups.push({ key, rows: [] }); }
-    groups[at[key]].rows.push(e);
+    (byLeague[key] = byLeague[key] || []).push(e);
   });
+  const groups = Object.keys(byLeague)
+    .sort((a, b) => rankOf(a) - rankOf(b) || a.localeCompare(b))
+    .map(key => ({
+      key,
+      rows: byLeague[key].sort((x, y) =>
+        new Date(x.start_at || 0) - new Date(y.start_at || 0)),
+    }));
 
   box.innerHTML = groups.map(gr => `
     <div class="matchblock">
@@ -1105,7 +1140,7 @@ function renderHomeEvents() {
           <div class="team">
             <div>${esc(e.home)}</div>
             <div>${esc(e.away)}</div>
-            <div class="tiny muted" style="font-weight:800">${esc(time)} ${esc(day)}</div>
+            <div class="when">${esc(time)} ${esc(day)}</div>
           </div>
           ${price_boxes}
         </div>`;
@@ -1113,7 +1148,7 @@ function renderHomeEvents() {
     </div>`).join('')
     + (shown.length > CAP
         ? `<div class="card empty">Showing the first ${CAP} of ${shown.length} matches.
-             Use the search box to narrow it down.</div>`
+             Pick a league above to see the rest.</div>`
         : '');
 }
 
@@ -2367,7 +2402,11 @@ async function loadWins() {
     const r = await api('/api/games/recent-wins?limit=10');
     S.wins = r.wins || [];
   } catch (e) { S.wins = []; }
-  renderTicker();
+  // The ticker is only in the markup when there is a win to report, so the home
+  // view has to be re-drawn after the first load - otherwise a win arriving
+  // after paint never appears.
+  if (S.view === 'home' && S.wins.length) renderHome();
+  else renderTicker();
 }
 
 function renderTicker() {
@@ -2433,6 +2472,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a654a9335d79f285',t:'MTc5NjQ5MDU5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a654a9335d79f285',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6591c8f88888cf6',t:'MTc5NjUzNzI1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6591c8f88888cf6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
