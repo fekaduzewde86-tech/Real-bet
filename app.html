@@ -109,6 +109,14 @@ img{max-width:100%;display:block}
   font-weight:900;font-size:11.5px;padding:4px 10px;border-radius:20px;letter-spacing:.3px;
   background:#ffffff;color:#7a3d00;box-shadow:0 2px 8px rgba(120,70,0,.2);
 }
+.odds-note{
+  display:flex;align-items:flex-start;gap:9px;padding:9px 11px;margin:-5px 0 10px;
+  border-radius:12px;background:#fff8e1;border:1.5px solid #ffd775;color:#4b3210;
+}
+.odds-note .icon{font-size:18px;line-height:1.1;flex:0 0 auto}
+.odds-note b{display:block;font-size:12.5px;font-weight:900}
+.odds-note p{margin:2px 0 0;font-size:11.5px;line-height:1.35;font-weight:700;color:#725628}
+.odds-note .am{font-family:system-ui,"Noto Sans Ethiopic",sans-serif;font-size:12px;line-height:1.5}
 
 /* ---------- section headings ---------- */
 .sec{display:flex;align-items:center;gap:8px;margin:18px 0 10px}
@@ -347,6 +355,9 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
   background:#fff;color:var(--text);font-size:13.5px;font-weight:900;white-space:nowrap;
 }
 .segbar button.on{background:var(--cash);border-color:var(--cash-dk);color:#fff}
+.home-filters{margin:0 0 6px}
+.home-filters .segbar{gap:5px;padding:1px 0 4px}
+.home-filters .segbar button{padding:6px 10px;border-width:1.5px;font-size:11.5px}
 .segbar button .cnt{
   margin-left:6px;background:#0c1f1614;border-radius:99px;padding:1px 7px;font-size:11.5px;
 }
@@ -360,6 +371,16 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 }
 .mrow:last-child{border-bottom:0}
 .mrow:last-child{border-bottom:0}
+/* the extra markets: one row per market, buttons thumb-sized */
+.mkbox{padding:0 10px 9px;display:flex;flex-direction:column;gap:6px}
+.mkrow{display:flex;align-items:center;gap:6px}
+.mkname{font-size:11px;font-weight:800;color:#5b7a68;width:74px;flex:0 0 74px}
+.mkpick{flex:1;min-width:0;padding:6px 4px;border-radius:9px;border:2px solid #7cc9a3;
+  background:#eafaf0;color:#075c33;font-size:12px;font-weight:900;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkpick b{font-size:12.5px}
+.mkpick:active{background:#d9f2df}
+
 .mrow .team{flex:1;min-width:0}
 /* Team names must be dark green on the pale row. They were inheriting the
    header's white and vanishing into the background on a real phone. */
@@ -923,7 +944,8 @@ function sportChip(k, count) {
 
 function renderHome() {
   const g = [
-    ['keno', '🔢', 'Keno', 'keno'],
+    ['keno', '🔢', 'Keno 80', 'keno'],
+    ['mini_keno', '🔢', 'Mini Keno', 'keno'],
     ['aviator', '✈️', 'Aviator', 'aviator'],
     ['cars', '🏎️', 'Cars', 'race'],
     ['dogs', '🐕', 'Dogs', 'race'],
@@ -943,26 +965,39 @@ function renderHome() {
       <p>Sports betting and instant games. Real ETB — Telebirr or CBE.</p>
     </div>
 
-    <div class="segbar" id="home-sports"></div>
-    <div class="segbar" id="home-leagues"></div>
-    <div class="segbar" id="home-when">
-      ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
-         ['tomorrow', 'Tomorrow']].map(([k, l]) =>
-        `<button class="${S.filter === k ? 'on' : ''}"
-          onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
+    <div class="odds-note" role="status">
+      <span class="icon">⚽</span>
+      <div><b>Football odds — coming soon</b>
+        <p>Prices will be reviewed before display. Launch is subject to approval; football betting is not open yet.</p>
+        <p class="am" lang="am"><b>የእግር ኳስ ውርርድ ዕድሎች — በቅርቡ</b><br>
+          ዕድሎቹ ከመታየታቸው በፊት ይገመገማሉ። አገልግሎቱ ተገቢው ፈቃድ ከተገኘ በኋላ ይጀምራል፤ የእግር ኳስ ውርርድ ገና አልተከፈተም።</p>
+      </div>
     </div>
 
-    <div id="home-events"><div class="card empty">Loading matches…</div></div>
-
-    <div class="sec" style="margin-top:4px"><h2>🎮 Games</h2>
+    <!-- Keep the compact games rail immediately under the welcome card so it
+         is visible before the player scrolls through the sportsbook controls. -->
+    <div class="sec" style="margin-top:2px"><h2>🎮 Games</h2>
       <span class="more" onclick="go('games')">See all ›</span></div>
-    <div class="rail">
+    <div class="rail" style="margin-bottom:6px">
       ${g.map(([k, ic, nm]) => `
         <div class="tile" onclick="pickGame('${k}')">
           <div class="art ${k}">${ic}</div>
           <div class="nm">${nm}</div>
         </div>`).join('')}
     </div>
+
+    <div class="home-filters" aria-label="Match filters">
+      <div class="segbar" id="home-sports"></div>
+      <div class="segbar" id="home-leagues"></div>
+      <div class="segbar" id="home-when">
+        ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
+           ['tomorrow', 'Tomorrow']].map(([k, l]) =>
+          `<button class="${S.filter === k ? 'on' : ''}"
+            onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
+      </div>
+    </div>
+
+    <div id="home-events"><div class="card empty">Loading matches…</div></div>
 
     <div class="promo">
       <div class="ic">🎁</div>
@@ -1063,7 +1098,7 @@ function renderHomeEvents() {
       <b>No matches published yet</b>
       <div class="tiny muted" style="margin-top:4px">
         The sportsbook fills up as soon as the operator adds matches.
-        The games below are open right now.
+        You can choose a game from the strip above.
       </div></div>`;
     return;
   }
@@ -1078,7 +1113,11 @@ function renderHomeEvents() {
   // The house rule is league first, then time inside each league - which is how
   // a punter actually reads a coupon.
   const RANK = ['premier league', 'la liga', 'serie a', 'champions league',
-                'bundesliga', 'ligue 1', 'europa league'];
+                'bundesliga', 'ligue 1', 'europa league',
+                'saudi pro league', 'primeira liga', 'portuguese primeira liga',
+                'scottish premiership', 'scotland · premiership', 'belgium · pro league',
+                'netherlands · eredivisie', 'sweden · allsvenskan',
+                'eredivisie', 'allsvenskan'];
   const rankOf = k => {
     const low = String(k).toLowerCase();
     for (let i = 0; i < RANK.length; i++) if (low.includes(RANK[i])) return i;
@@ -1135,6 +1174,19 @@ function renderHomeEvents() {
                   <span class="lbl">${lbl}</span>${Number(price).toFixed(2)}</button>`).join('')
             : `<span class="closedtag">Odds coming soon</span>`;
 
+        const mk = e.markets || {};
+        const MK_ORDER = [['ou25', 'Total goals'], ['btts', 'Both score'], ['dc', 'Double chance'], ['dnb', 'Draw no bet']];
+        const mkBtns = dis ? '' : MK_ORDER
+          .filter(([k]) => (mk[k] || []).length)
+          .map(([k, label]) => {
+            const sides = mk[k].map(o => `
+              <button class="mkpick" onclick="betSlip('${esc(e.id)}','${esc(o.outcome)}',
+                '${esc(e.home)} vs ${esc(e.away)}','${esc(mkLabel(k, o.outcome))}',${o.price},'${k}')">
+                ${esc(mkLabel(k, o.outcome))} <b>${Number(o.price).toFixed(2)}</b></button>`).join('');
+            return `<div class="mkrow"><span class="mkname">${esc(label)}</span>${sides}</div>`;
+          }).join('');
+        const mkBlock = mkBtns ? `<div class="mkbox">${mkBtns}</div>` : '';
+
         return `
         <div class="mrow">
           <div class="team">
@@ -1143,7 +1195,7 @@ function renderHomeEvents() {
             <div class="when">${esc(time)} ${esc(day)}</div>
           </div>
           ${price_boxes}
-        </div>`;
+        </div>${mkBlock}`;
       }).join('')}
     </div>`).join('')
     + (shown.length > CAP
@@ -1152,6 +1204,18 @@ function renderHomeEvents() {
         : '');
 }
 
+
+/* What a market outcome is called on a button. Kept next to the bet slip so a
+   label can never drift from the market id the server settles on. */
+function mkLabel(market, outcome) {
+  const M = {
+    ou25: { over: 'Over 2.5', under: 'Under 2.5' },
+    btts: { yes: 'Both score', no: 'Not both' },
+    dc: { '1x': 'Home/Draw', x2: 'Draw/Away', '12': 'Home/Away' },
+    dnb: { home: 'Home', away: 'Away' },
+  };
+  return (M[market] || {})[outcome] || outcome;
+}
 
 /* A booking code: the short ticket number a player reads back to his friend, or
    types himself to reopen a slip he built earlier. */
@@ -1250,7 +1314,7 @@ function eventCard(e) {
     </div>`;
 }
 
-function betSlip(eventId, sel, match, pick, odds) {
+function betSlip(eventId, sel, match, pick, odds, market) {
   if (!S.me) return openAuth('login');
   openSheet(`
     <h3>Place bet</h3>
@@ -1267,7 +1331,7 @@ function betSlip(eventId, sel, match, pick, odds) {
     </div>
     <div class="card row"><span class="muted small">Possible win</span>
       <b class="gold" style="margin-left:auto" id="b-win">${fmt(50 * odds)} ETB</b></div>
-    <button class="btn" id="b-go" onclick="placeBet('${esc(eventId)}','${esc(sel)}',${odds})">Confirm bet</button>
+    <button class="btn" id="b-go" onclick="placeBet('${esc(eventId)}','${esc(sel)}',${odds},'${esc(market || '1x2')}')">Confirm bet</button>
     <button class="btn sec" style="margin-top:8px" onclick="closeSheet()">Cancel</button>
   `);
   $('b-stake').addEventListener('input', () => calcWin(odds));
@@ -1279,14 +1343,15 @@ function calcWin(odds) {
   if (w) w.textContent = fmt(st * odds) + ' ETB';
 }
 
-async function placeBet(eventId, selection, odds) {
+async function placeBet(eventId, selection, odds, market) {
   const stake = Number($('b-stake').value || 0);
   if (!(stake > 0)) return toast('Enter a stake', 1);
   const btn = $('b-go'); btn.disabled = true;
   try {
     const r = await api('/api/sports/bet', {
       method: 'POST',
-      json: { event_id: eventId, selection, stake_etb: String(stake) },
+      json: { event_id: eventId, market: market || '1x2',
+              selection, stake_etb: String(stake) },
     });
     closeSheet();
     const pot = (r.ticket && r.ticket.potential_etb) || (stake * odds);
@@ -1302,7 +1367,8 @@ async function placeBet(eventId, selection, odds) {
 function renderGames() {
   const t = S.gamesTab;
   const tabs = [
-    ['keno', '🔢 Keno'], ['aviator', '✈️ Aviator'],
+    ['keno', '🔢 Keno 80'], ['mini_keno', '🔢 Mini Keno'],
+    ['aviator', '✈️ Aviator'],
     ['cars', '🏎️ Cars'], ['dogs', '🐕 Dogs'], ['horses', '🐎 Horses'],
     ['crash', '🚀 Crash'], ['spin', '🎡 Spin'], ['crates', '🎁 Crates'],
   ];
@@ -1313,7 +1379,7 @@ function renderGames() {
     </div>
     <div id="g-body"></div>
   `;
-  ({ keno: renderKeno, aviator: renderAviator,
+  ({ keno: renderKeno, mini_keno: renderKeno, aviator: renderAviator,
      crash: renderCrash, spin: renderSpin, crates: renderCrates,
      cars: renderRace, dogs: renderRace, horses: renderRace })[t]();
 }
@@ -1340,36 +1406,48 @@ function minBet() {
   return Number.isFinite(v) && v >= 1 ? v : 2;
 }
 
-const K = { picks: [], drawn: [], busy: false, last: '', stake: minBet() };
+const K = {
+  keno: { picks: [], drawn: [], busy: false, last: '', stake: minBet() },
+  mini_keno: { picks: [], drawn: [], busy: false, last: '', stake: minBet() },
+};
+function kenoGameKey() { return S.gamesTab === 'mini_keno' ? 'mini_keno' : 'keno'; }
+function kenoState() { return K[kenoGameKey()]; }
 
 function renderKeno() {
   if (!S.me) { $('g-body').innerHTML = loginPromptHTML(); return; }
-  const n = K.picks.length;
-  const hits = K.drawn.length ? K.picks.filter(p => K.drawn.includes(p)).length : 0;
-  const table = kenoTableFor(n);
+  const gameKey = kenoGameKey();
+  const state = kenoState();
+  const n = state.picks.length;
+  const hits = state.drawn.length ? state.picks.filter(p => state.drawn.includes(p)).length : 0;
+  const table = kenoTableFor(n, gameKey);
+  const rules = (S.paytables && S.paytables[gameKey]) || {};
+  const maxPicks = Number(rules.max_picks) || 10;
+  const drawCount = Number(rules.draw_count) || (gameKey === 'mini_keno' ? 10 : 20);
+  const poolSize = Number(rules.pool_size) || (gameKey === 'mini_keno' ? 40 : 80);
 
-  const drawn = K.drawn.length;
+  const drawn = state.drawn.length;
   $('g-body').innerHTML = `
     <div class="kroom">
       <div class="khead">
-        <span class="kclub">KENO</span>
-        <b>Fast Keno</b>
-        <span class="kpips">${n} / 10 picked</span>
+        <span class="kclub">${gameKey === 'mini_keno' ? 'MINI 40' : 'KENO 80'}</span>
+        <b>${gameKey === 'mini_keno' ? 'Mini Keno' : 'Keno 80'}</b>
+        <span class="kpips">${n} / ${maxPicks} picked</span>
       </div>
+      <div class="tiny muted" style="padding:0 0 8px">Pick up to ${maxPicks} of ${poolSize} numbers; ${drawCount} will be drawn.</div>
       <div class="kboard">
-        ${Array.from({ length: 80 }, (_, i) => i + 1).map(num => {
-          const on = K.picks.includes(num);
-          const hit = K.drawn.includes(num);
+        ${Array.from({ length: poolSize }, (_, i) => i + 1).map(num => {
+          const on = state.picks.includes(num);
+          const hit = state.drawn.includes(num);
           const cls = hit ? (on ? 'hit' : 'miss') : (on ? 'on' : '');
-          return `<button class="knum ${cls}" onclick="kToggle(${num})" ${K.busy ? 'disabled' : ''}>${num}</button>`;
+          return `<button class="knum ${cls}" onclick="kToggle(${num})" ${state.busy ? 'disabled' : ''}>${num}</button>`;
         }).join('')}
       </div>
       <div class="kdraw">
-        ${Array.from({ length: 20 }, (_, i) => `<i class="${i < drawn ? 'got' : ''}"></i>`).join('')}
+        ${Array.from({ length: drawCount }, (_, i) => `<i class="${i < drawn ? 'got' : ''}"></i>`).join('')}
       </div>
       <div class="chips" style="margin:11px 0 0">
-        ${[3, 5, 8, 10].map(v => `<button class="chip" onclick="kQuick(${v})" ${K.busy ? 'disabled' : ''}>Quick ${v}</button>`).join('')}
-        <button class="chip" onclick="kClear()" ${K.busy ? 'disabled' : ''}>Clear</button>
+        ${[3, 5, 8, 10].map(v => `<button class="chip" onclick="kQuick(${v})" ${state.busy ? 'disabled' : ''}>Quick ${v}</button>`).join('')}
+        <button class="chip" onclick="kClear()" ${state.busy ? 'disabled' : ''}>Clear</button>
       </div>
     </div>
 
@@ -1393,20 +1471,20 @@ function renderKeno() {
 
     <label>Stake (ETB)</label>
     <input id="k-stake" type="number" inputmode="decimal" min="${minBet()}" step="${minBet()}"
-      value="${K.stake}" ${K.busy ? 'disabled' : ''}>
+      value="${state.stake}" ${state.busy ? 'disabled' : ''}>
     <div class="chips" style="margin:-4px 0 10px">
       ${[minBet(), minBet() * 5, minBet() * 10, minBet() * 50].map((v, i) =>
-        `<button class="chip" onclick="$('k-stake').value=${v}" ${K.busy ? 'disabled' : ''}>${+v.toFixed(2)}</button>`).join('')}
+        `<button class="chip" onclick="$('k-stake').value=${v}" ${state.busy ? 'disabled' : ''}>${+v.toFixed(2)}</button>`).join('')}
     </div>
-    <button class="btn" onclick="kPlay()" ${K.busy || !n || !table ? 'disabled' : ''}>
-      ${K.busy ? '⏳ Drawing…' : (K.drawn.length ? 'Play again' : 'Draw')}
+    <button class="btn" onclick="kPlay()" ${state.busy || !n || !table ? 'disabled' : ''}>
+      ${state.busy ? '⏳ Drawing…' : (state.drawn.length ? 'Play again' : 'Draw')}
     </button>
-    ${K.last ? `<div class="card" style="text-align:center;margin-top:10px">${K.last}</div>` : ''}
+    ${state.last ? `<div class="card" style="text-align:center;margin-top:10px">${state.last}</div>` : ''}
   `;
 }
 
-function kenoTableFor(n) {
-  const pt = S.paytables && S.paytables.keno;
+function kenoTableFor(n, gameKey = kenoGameKey()) {
+  const pt = S.paytables && S.paytables[gameKey];
   if (!pt || !pt.tables || !pt.tables[String(n)]) return null;
   return pt.tables[String(n)].multipliers;
 }
@@ -1419,54 +1497,71 @@ async function retryPayouts() {
 }
 
 function kToggle(num) {
-  if (K.busy) return;
-  if (K.drawn.length) { K.drawn = []; K.last = ''; }
-  const i = K.picks.indexOf(num);
-  if (i >= 0) K.picks.splice(i, 1);
-  else if (K.picks.length < 10) K.picks.push(num);
-  else return toast('Maximum 10 numbers', 1);
+  const gameKey = kenoGameKey();
+  const state = kenoState();
+  const rules = (S.paytables && S.paytables[gameKey]) || {};
+  const poolSize = Number(rules.pool_size) || (gameKey === 'mini_keno' ? 40 : 80);
+  const maxPicks = Number(rules.max_picks) || 10;
+  if (state.busy) return;
+  if (num < 1 || num > poolSize) return;
+  if (state.drawn.length) { state.drawn = []; state.last = ''; }
+  const i = state.picks.indexOf(num);
+  if (i >= 0) state.picks.splice(i, 1);
+  else if (state.picks.length < maxPicks) state.picks.push(num);
+  else return toast(`Maximum ${maxPicks} numbers`, 1);
   renderKeno();
 }
 
 function kQuick(n) {
-  if (K.busy) return;
-  K.drawn = []; K.last = '';
-  const all = Array.from({ length: 80 }, (_, i) => i + 1);
-  K.picks = [];
-  while (K.picks.length < n) {
+  const gameKey = kenoGameKey();
+  const state = kenoState();
+  const rules = (S.paytables && S.paytables[gameKey]) || {};
+  const poolSize = Number(rules.pool_size) || (gameKey === 'mini_keno' ? 40 : 80);
+  const maxPicks = Number(rules.max_picks) || 10;
+  if (state.busy || n > maxPicks) return;
+  state.drawn = []; state.last = '';
+  const all = Array.from({ length: poolSize }, (_, i) => i + 1);
+  state.picks = [];
+  while (state.picks.length < n) {
     const v = all[Math.floor(Math.random() * all.length)];
-    if (!K.picks.includes(v)) K.picks.push(v);
+    if (!state.picks.includes(v)) state.picks.push(v);
   }
-  K.picks.sort((a, b) => a - b);
+  state.picks.sort((a, b) => a - b);
   renderKeno();
 }
 
-function kClear() { if (!K.busy) { K.picks = []; K.drawn = []; K.last = ''; renderKeno(); } }
+function kClear() {
+  const state = kenoState();
+  if (!state.busy) { state.picks = []; state.drawn = []; state.last = ''; renderKeno(); }
+}
 
 async function kPlay() {
   if (!S.me) return needLogin();
+  const gameKey = kenoGameKey();
+  const state = kenoState();
   const stake = Number($('k-stake').value || 0);
-  if (K.picks.length < 1) return toast('Pick at least one number', 1);
+  if (state.picks.length < 1) return toast('Pick at least one number', 1);
   if (!(stake > 0)) return toast('Enter a stake', 1);
 
-  K.stake = stake; K.busy = true; K.drawn = []; K.last = ''; renderKeno();
+  const picks = state.picks.slice();
+  state.stake = stake; state.busy = true; state.drawn = []; state.last = ''; renderKeno();
   try {
     const r = await api('/api/games/round', {
       method: 'POST',
-      json: { game: 'keno', stake_etb: String(stake), picks: K.picks },
+      json: { game: gameKey, stake_etb: String(stake), picks },
     });
-    // animate the balls the SERVER drew
+    // Animate only the numbers returned by the server.
     const drawn = r.outcome.drawn || [];
     for (let i = 0; i < drawn.length; i++) {
-      K.drawn.push(drawn[i]);
-      if (S.view === 'games' && S.gamesTab === 'keno') renderKeno();
+      state.drawn.push(drawn[i]);
+      if (S.view === 'games' && S.gamesTab === gameKey) renderKeno();
       await new Promise(s => setTimeout(s, 55));
     }
     await new Promise(s => setTimeout(s, 260));
-    K.busy = false;
+    state.busy = false;
     const mult = Number(r.outcome.multiplier || 0);
     const pay = Number(r.payout_etb || 0);
-    K.last = mult > 0
+    state.last = mult > 0
       ? `<div class="green" style="font-weight:800;font-size:17px">🎉 ${r.outcome.hits} hits → +${fmt(pay)} ETB</div>
          <div class="tiny muted">×${mult.toFixed(2)} on ${fmt(stake)} ETB</div>`
       : `<div class="red" style="font-weight:800;font-size:16px">❌ ${r.outcome.hits} hits — no win</div>
@@ -1474,7 +1569,7 @@ async function kPlay() {
     setBalance(r.balance_etb);
     renderKeno();
   } catch (e) {
-    K.busy = false; K.drawn = [];
+    state.busy = false; state.drawn = [];
     toast(e.message, 1); renderKeno();
   }
 }
@@ -2294,21 +2389,25 @@ async function showPaytables() {
   try {
     if (!S.paytables) S.paytables = await api('/api/games/paytables');
     const pt = S.paytables;
-    const keno = pt.keno || {};
-    openSheet(`
-      <h3>📊 Payouts &amp; odds</h3>
-      ${keno.tables ? `
-        <div class="card">
-          <b class="gold">🔢 Keno</b>
-          <div class="tiny muted">${keno.house_edge_pct || ''}% house edge · ${keno.rtp_pct || ''}% return to player</div>
+    const kenoCards = [['keno', 'Keno 80'], ['mini_keno', 'Mini Keno']]
+      .map(([key, title]) => {
+        const game = pt[key];
+        if (!game || !game.tables) return '';
+        return `<div class="card">
+          <b class="gold">🔢 ${title}</b>
+          <div class="tiny muted">${game.pool_size} numbers · ${game.draw_count} drawn · ${game.house_edge_pct}% house edge · ${game.rtp_pct}% RTP</div>
           <div class="divider"></div>
-          ${Object.entries(keno.tables).map(([picks, t]) => `
+          ${Object.entries(game.tables).map(([picks, t]) => `
             <div class="small" style="margin-bottom:6px">
               <b>${picks} picks</b>
               <span class="muted"> — ${Object.entries(t.multipliers).map(([h, m]) =>
                 `${h} hits ×${Number(m).toFixed(2)}`).join(', ')}</span>
             </div>`).join('')}
-        </div>` : ''}
+        </div>`;
+      }).join('');
+    openSheet(`
+      <h3>📊 Payouts &amp; odds</h3>
+      ${kenoCards}
       ${pt.crash ? `<div class="card">
         <b class="gold">🚀 Crash</b>
         <div class="tiny muted">${pt.crash.house_edge_pct}% house edge · ${pt.crash.rtp_pct}% RTP.
@@ -2472,6 +2571,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6591c8f88888cf6',t:'MTc5NjUzNzI1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6591c8f88888cf6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
