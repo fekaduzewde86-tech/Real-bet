@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f9d58">
 <title>MenBet Agent Desk</title>
 <link rel="manifest" href="manifest.json">
-<meta name="description" content="MenBet agent desk — load credit from your float, see your players and your ledger.">
+<meta name="description" content="MenBet agent desk — load credit from your float, top up float, register players and see your ledger.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,13 +14,6 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
-/* ===========================================================================
-   MenBet Agent Desk.
-   A separate page from the player app on purpose: an agent is a shop clerk
-   with a float, not a customer. He must never see the games, the odds, or his
-   own balance looking like play money. Nothing here is decided in the browser:
-   every amount comes from the server.
-   =========================================================================== */
 :root{
   --bg:#0f9d58; --card:#ffffff; --card2:#f0faf4; --line:#c8e8d6;
   --brand:#ffbe0b; --brand-dk:#e8a600; --cash:#06c167; --cash-dk:#049e54;
@@ -31,7 +24,7 @@ html,body{margin:0;padding:0}
 body{
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   background:var(--bg); color:var(--text);
-  font-weight:600;                 /* nothing on this page sits below 600 */
+  font-weight:600;
   padding:12px 12px calc(20px + env(safe-area-inset-bottom));
   min-height:100vh;
 }
@@ -63,7 +56,7 @@ button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius
 .btn:active{background:var(--cash-dk)}
 .btn[disabled]{opacity:.55}
 .btn.sec{background:#fff;color:var(--text);border:2px solid var(--line)}
-.btn.warn{background:var(--red);color:#fff}
+.btn.sm{width:auto;padding:7px 12px;font-size:13px;margin-top:6px}
 .chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .chip{
   flex:1;min-width:60px;padding:11px 4px;background:var(--card2);
@@ -80,6 +73,9 @@ button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius
   background:var(--card2);border:1.5px solid var(--line);border-radius:99px;
   padding:3px 10px;font-size:12px;font-weight:900
 }
+.pill.pending{background:#fff4d6;color:#8a6a00;border-color:#ffe08a}
+.pill.approved{background:#e3fbee;color:#04702f;border-color:#a6e9c4}
+.pill.rejected{background:#fde8ea;color:#a51c2b;border-color:#f5c2c7}
 .good{color:var(--cash)} .bad{color:var(--red)}
 .toast{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(90px);
@@ -99,7 +95,6 @@ button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius
   <div class="tag">Agent</div>
 </div>
 
-<!-- ---------------- sign in ---------------- -->
 <div id="signin">
   <div class="card">
     <h2>🏪 Agent sign in</h2>
@@ -119,12 +114,11 @@ button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius
   </div>
 </div>
 
-<!-- ---------------- desk ---------------- -->
 <div id="desk" class="hide">
   <div class="card hero">
     <div class="lbl">FLOAT AVAILABLE</div>
     <div class="amt" id="float">0.00</div>
-    <div class="tiny" id="agentName" style="opacity:.8;margin-top:2px"></div>
+    <div class="tiny" id="agentName" style="opacity:.85;margin-top:4px"></div>
   </div>
 
   <div class="card">
@@ -147,6 +141,32 @@ button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius
   </div>
 
   <div class="card">
+    <h3>🏦 Top up my float</h3>
+    <div id="payAccounts" class="tiny muted" style="margin-top:6px">Loading payment accounts…</div>
+    <label>Method</label>
+    <select id="f-method"></select>
+    <label>Amount (ETB)</label>
+    <input id="f-amount" type="tel" inputmode="decimal" placeholder="1000">
+    <label>Transaction ID (from SMS)</label>
+    <input id="f-txid" placeholder="FT2612ABCD" autocapitalize="characters">
+    <label>Payment screenshot (optional)</label>
+    <input id="f-proof" type="file" accept="image/*">
+    <button class="btn" id="floatBtn" onclick="submitFloat()">Submit float top-up</button>
+    <div id="floatList" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>➕ Register new player</h3>
+    <label>Full name</label>
+    <input id="r-name" placeholder="Abebe Kebede">
+    <label>Phone number</label>
+    <input id="r-phone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX">
+    <label>4-digit PIN</label>
+    <input id="r-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+    <button class="btn sec" id="regBtn" onclick="registerPlayer()">Register under my code</button>
+  </div>
+
+  <div class="card">
     <h3>👥 My players <span class="pill" id="playerCount">0</span></h3>
     <div id="players"></div>
   </div>
@@ -162,17 +182,10 @@ button{font-family:inherit;font-size:16px;font-weight:900;border:0;border-radius
 <div class="toast" id="toast"></div>
 
 <script>
-/* ===========================================================================
-   1. CONFIG
-   =========================================================================== */
 const API = 'https://menbet-api2.onrender.com';
-
-/* ===========================================================================
-   2. state — the token is the only thing kept; every figure is asked for
-   =========================================================================== */
 const S = { token: null };
-
 const KEYS = { token: 'mb_agent_token' };
+
 function save(t){ try{ localStorage.setItem(KEYS.token, t) }catch(e){} }
 function load(){ try{ return localStorage.getItem(KEYS.token) }catch(e){ return null } }
 function wipe(){ try{ localStorage.removeItem(KEYS.token) }catch(e){} }
@@ -191,13 +204,11 @@ function toast(msg, bad) {
   toastTimer = setTimeout(() => { el.className = 'toast'; }, 3200);
 }
 
-/* One place where every request is made, so a dead connection reads as a
-   sentence a shop clerk can act on instead of "Failed to fetch". */
 async function api(path, opts) {
   opts = opts || {};
   const headers = Object.assign({}, opts.headers || {});
   if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
-  if (opts.body) headers['Content-Type'] = 'application/json';
+  if (opts.body && !(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
   let res;
   try {
     res = await fetch(API + path, Object.assign({}, opts, { headers }));
@@ -217,9 +228,6 @@ async function api(path, opts) {
   return data;
 }
 
-/* ===========================================================================
-   3. sign in
-   =========================================================================== */
 async function signIn() {
   const code = ($('code').value || '').trim().toUpperCase();
   const pin = ($('pin').value || '').trim();
@@ -237,8 +245,7 @@ async function signIn() {
     $('pin').value = '';
     await openDesk();
   } catch (e) {
-    if (/No connection|internet/i.test(e.message)) toast(e.message, 1);
-    else toast(e.message || 'Wrong code or PIN.', 1);
+    toast(e.message || 'Wrong code or PIN.', 1);
     btn.disabled = false;
   }
 }
@@ -253,9 +260,6 @@ function signOut(silent) {
 
 function setAmt(v) { $('p-amount').value = String(v); }
 
-/* ===========================================================================
-   4. the desk
-   =========================================================================== */
 async function openDesk() {
   $('signin').classList.add('hide');
   $('desk').classList.remove('hide');
@@ -264,12 +268,32 @@ async function openDesk() {
 
 async function refresh() {
   try {
-    const [ledger, players] = await Promise.all([
+    const [ledger, players, floats, methods] = await Promise.all([
       api('/api/agent/ledger'),
       api('/api/agent/players'),
+      api('/api/float-payments').catch(() => ({ payments: [] })),
+      api('/api/pay-methods').catch(() => ({ methods: [] })),
     ]);
     $('float').textContent = fmt(ledger.float_etb);
+    $('agentName').textContent = [ledger.name, ledger.code].filter(Boolean).join(' · ');
     $('playerCount').textContent = players.players.length;
+
+    const ms = methods.methods || [];
+    $('payAccounts').innerHTML = ms.length
+      ? ms.map(m => `<div style="padding:4px 0"><b>${esc(m.label)}:</b> <span style="font-family:monospace">${esc(m.account)}</span> ${m.holder ? '(' + esc(m.holder) + ')' : ''}</div>`).join('')
+      : 'No payment accounts set by the operator yet.';
+    $('f-method').innerHTML = (ms.length ? ms : [{id:'telebirr',label:'Telebirr'},{id:'cbe',label:'CBE'}])
+      .map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('');
+
+    const fp = floats.payments || [];
+    $('floatList').innerHTML = fp.slice(0, 5).map(p => `
+      <div class="row">
+        <div class="grow tiny">
+          <b>ETB ${fmt(p.amount_etb)}</b> · ${esc((p.method || '').toUpperCase())}<br>
+          <span class="muted">TxID: ${esc(p.txid)}</span>
+        </div>
+        <span class="pill ${esc(p.status)}">${esc((p.status || '').toUpperCase())}</span>
+      </div>`).join('');
 
     $('players').innerHTML = players.players.length
       ? players.players.map(p => `
@@ -301,8 +325,7 @@ async function loadCredit() {
   const amount = ($('p-amount').value || '').trim();
   if (!phone) return toast('Enter the player phone number', 1);
   if (phone.replace(/\D/g, '').length < 9) return toast('That phone number is too short', 1);
-  if (!amount) return toast('Enter an amount', 1);
-  if (!(Number(amount) > 0)) return toast('Enter an amount above zero', 1);
+  if (!amount || !(Number(amount) > 0)) return toast('Enter an amount above zero', 1);
 
   const btn = $('creditBtn');
   btn.disabled = true;
@@ -321,12 +344,61 @@ async function loadCredit() {
   btn.disabled = false;
 }
 
-/* ===========================================================================
-   5. boot
-   =========================================================================== */
+async function submitFloat() {
+  const method = $('f-method').value;
+  const amount = ($('f-amount').value || '').trim();
+  const txid = ($('f-txid').value || '').trim();
+  const file = $('f-proof').files[0];
+  if (!amount || !(Number(amount) >= 10)) return toast('Minimum top-up is 10 ETB', 1);
+  if (txid.length < 4) return toast('Enter the transaction ID', 1);
+  const btn = $('floatBtn');
+  btn.disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append('method', method);
+    fd.append('amount_etb', amount);
+    fd.append('txid', txid);
+    if (file) fd.append('proof', file);
+    await api('/api/float-payments', { method: 'POST', body: fd });
+    toast('Float top-up submitted — waiting for approval', 0);
+    $('f-amount').value = '';
+    $('f-txid').value = '';
+    $('f-proof').value = '';
+    await refresh();
+  } catch (e) {
+    toast(e.message, 1);
+  }
+  btn.disabled = false;
+}
+
+async function registerPlayer() {
+  const name = ($('r-name').value || '').trim();
+  const phone = ($('r-phone').value || '').trim();
+  const pin = ($('r-pin').value || '').trim();
+  if (name.length < 2) return toast('Enter the player name', 1);
+  if (phone.replace(/\D/g, '').length < 9) return toast('Enter a valid phone number', 1);
+  if (!/^\d{4}$/.test(pin)) return toast('PIN must be 4 digits', 1);
+  const btn = $('regBtn');
+  btn.disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('phone', phone);
+    fd.append('pin', pin);
+    const r = await api('/api/agent/players', { method: 'POST', body: fd });
+    toast(`Registered ${r.name}`, 0);
+    $('r-name').value = '';
+    $('r-phone').value = '';
+    $('r-pin').value = '';
+    await refresh();
+  } catch (e) {
+    toast(e.message, 1);
+  }
+  btn.disabled = false;
+}
+
 S.token = load();
 if (S.token) openDesk();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6527060af737545',t:'MTc5NjQ2NzI5Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6527060af737545',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
