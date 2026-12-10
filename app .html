@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#0f9d58">
 <title>MenBet — Sports &amp; Games</title>
-<!-- installable app: manifest + icons + iOS home-screen tags -->
 <link rel="manifest" href="manifest.json">
 <meta name="description" content="MenBet — sports betting and games. Deposit with Telebirr or CBE.">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,27 +15,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <style>
-/* ===========================================================================
-   MenBet — server-backed player app.
-   Every balance, bet and game result comes from the API. Nothing is decided
-   in this file: Math.random() is not used for money anywhere in this page.
-   =========================================================================== */
 :root{
-  /* LIGHT theme. Pale green page, white cards, dark text, green accents.
-       WHITE  = reading   (cards, body)
-       YELLOW = action    (buttons, active tab, the "Bet")
-       GREEN  = money + go (header, balance, wins, section marks)
-     Dark text on light green is what makes a page feel bright; a dark page can
-     never look bright no matter how saturated the accent is. */
-  --bg:#0f9d58;          /* page: the same green as the header */
-  --bg2:#ffffff;         /* raised panels / sheets */
-  --card:#ffffff;        /* cards */
-  --card2:#f0faf4;       /* inputs, chips */
-  --line:#c8e8d6;        /* hairlines */
+  --bg:#0f9d58;
+  --bg2:#ffffff;
+  --card:#ffffff;
+  --card2:#f0faf4;
+  --line:#c8e8d6;
   --gold:#ffbe0b; --gold-dk:#e8a600;
   --brand:#ffbe0b; --brand-dk:#e8a600;
   --cash:#06c167; --cash-dk:#049e54;
-  --text:#0c1f16;        /* near-black green */
+  --text:#0c1f16;
   --muted:#5b7a68;
   --green:#06c167; --red:#d92d3f; --blue:#2563eb;
   --nav-h:62px; --top-h:56px;
@@ -56,7 +44,6 @@ button{font-family:inherit;font-size:inherit;cursor:pointer;border:0}
 a{color:var(--gold);text-decoration:none}
 img{max-width:100%;display:block}
 
-/* ---------- top bar ---------- */
 .top{
   position:sticky;top:0;z-index:40;height:var(--top-h);
   display:flex;align-items:center;gap:10px;padding:0 12px;
@@ -75,7 +62,6 @@ img{max-width:100%;display:block}
 }
 .bal span{color:#07803f}
 
-/* top-right: guest gets Login + Register, player gets balance */
 .tr{display:flex;align-items:center;gap:7px}
 .tr .ghost{
   background:transparent;border:1.5px solid rgba(255,255,255,.85);color:#fff;
@@ -90,11 +76,9 @@ img{max-width:100%;display:block}
 .tr .who{font-size:12.5px;font-weight:900;color:#fff;max-width:78px;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 
-/* ---------- views ---------- */
 .view{display:none;padding:12px 12px 24px;max-width:820px;margin:0 auto}
 .view.active{display:block}
 
-/* ---------- hero ---------- */
 .hero{
   border-radius:16px;overflow:hidden;position:relative;margin-bottom:14px;
   background:linear-gradient(125deg,#ffd75e 0%,#ffc02e 52%,#ff9f1c 100%);
@@ -109,19 +93,23 @@ img{max-width:100%;display:block}
   font-weight:900;font-size:11.5px;padding:4px 10px;border-radius:20px;letter-spacing:.3px;
   background:#ffffff;color:#7a3d00;box-shadow:0 2px 8px rgba(120,70,0,.2);
 }
+.odds-note{
+  display:flex;align-items:flex-start;gap:9px;padding:9px 11px;margin:-5px 0 10px;
+  border-radius:12px;background:#fff8e1;border:1.5px solid #ffd775;color:#4b3210;
+}
+.odds-note .icon{font-size:18px;line-height:1.1;flex:0 0 auto}
+.odds-note b{display:block;font-size:12.5px;font-weight:900}
+.odds-note p{margin:2px 0 0;font-size:11.5px;line-height:1.35;font-weight:700;color:#725628}
+.odds-note .am{font-family:system-ui,"Noto Sans Ethiopic",sans-serif;font-size:12px;line-height:1.5}
 
-/* ---------- section headings ---------- */
 .sec{display:flex;align-items:center;gap:8px;margin:18px 0 10px}
 .sec h2{margin:0;font-size:16px;letter-spacing:.1px;font-weight:900;color:#ffffff;
   text-shadow:0 1px 3px rgba(0,40,20,.28)}
 .sec .more{margin-left:auto;font-size:12.5px;color:#ffe680;font-weight:900;
   text-shadow:0 1px 3px rgba(0,40,20,.3)}
 
-/* ---------- game rail (the MelBet pattern) ---------- */
 .rail{display:flex;gap:7px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-/* Compact game tiles: the sports book is the page, so the games rail gets one
-   short row rather than a third of the screen. */
 .tile{
   flex:0 0 auto;width:78px;background:#d9f2df;border:2px solid #7cc9a3;
   border-radius:11px;overflow:hidden;transition:transform .12s;
@@ -133,17 +121,13 @@ img{max-width:100%;display:block}
 }
 .tile .nm{padding:4px 4px 3px;font-size:11px;font-weight:900;line-height:1.15;text-align:center;color:#075c33}
 .tile .cat{display:none}
-.tile .cat{padding:0 8px 8px;font-size:10px;letter-spacing:.8px;text-transform:uppercase;
-  color:#b8860b;text-align:center;font-weight:900}
 
-/* game-specific art tints */
 .art.keno{background:linear-gradient(135deg,#c9f7dd,#9dedc0)}
 .art.crash{background:linear-gradient(135deg,#ffe8c2,#ffd48a)}
 .art.spin{background:linear-gradient(135deg,#d3f7e4,#a8edd0)}
 .art.crates{background:linear-gradient(135deg,#fff0c9,#ffe0a3)}
 .art.sports{background:linear-gradient(135deg,#d9f2e2,#b5e8cc)}
 
-/* ---------- winners ticker ---------- */
 .ticker{
   display:flex;align-items:center;gap:9px;background:#d9f2df;border:2px solid #7cc9a3;
   border-radius:11px;padding:9px 12px;margin-bottom:12px;overflow:hidden;
@@ -158,7 +142,6 @@ img{max-width:100%;display:block}
 .ticker .amt{color:var(--cash);font-weight:900}
 .ticker .gm{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:800}
 
-/* ---------- cards ---------- */
 .card{
   background:var(--card);border:1px solid var(--line);border-radius:14px;
   padding:14px;margin-bottom:10px;box-shadow:0 3px 14px rgba(4,40,23,.18);
@@ -175,7 +158,6 @@ img{max-width:100%;display:block}
 .green{color:var(--cash);font-weight:900}
 .red{color:var(--red);font-weight:800}
 
-/* ---------- install banner (MelBet pattern) ---------- */
 .promo{
   background:linear-gradient(100deg,#fff8e1,#ffeab8);border:1.5px solid #ffd775;
   box-shadow:0 3px 14px rgba(4,40,23,.14);
@@ -185,20 +167,17 @@ img{max-width:100%;display:block}
 .promo b{color:#7a5c00;display:block;font-size:13.5px;font-weight:900}
 .promo p{margin:2px 0 0;font-size:12.5px;color:#6b5a20;font-weight:700}
 
-/* ---------- buttons ---------- */
 .btn{
   display:block;width:100%;padding:14px;border-radius:12px;font-weight:900;
   background:var(--gold);color:#231a00;font-size:15.5px;letter-spacing:.2px;
+  box-shadow:0 2px 8px rgba(255,190,11,.28);
 }
 .btn:active{background:var(--gold-dk)}
-.btn{box-shadow:0 2px 8px rgba(255,190,11,.28)}
-.btn{color:#231a00}
 .btn:disabled{opacity:.45}
 .btn.sec{background:#ffffff;color:var(--text);border:1.5px solid var(--line)}
 .btn.sm{padding:9px 14px;font-size:13px;width:auto;display:inline-block;border-radius:10px;font-weight:900}
 .btn.danger{background:var(--red);color:#fff}
 
-/* ---------- forms ---------- */
 input,select{
   width:100%;padding:12px;border-radius:11px;background:#ffffff;
   border:1.5px solid var(--line);color:var(--text);font-size:15px;margin-bottom:9px;
@@ -207,8 +186,6 @@ input,select{
 input:focus,select:focus{outline:none;border-color:var(--cash);box-shadow:0 0 0 3px rgba(6,193,103,.15)}
 label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weight:800;
   text-shadow:0 1px 3px rgba(0,40,20,.25)}
-/* anywhere the page puts text on a white surface, ink must go back dark:
-   every .card, and the white sheet body. On the green page it stays white. */
 .card,.card *,.sheet .inner,.sheet .inner *{text-shadow:none}
 .card label,.card h2,.card h3,.card p,.card div,.card span,.card b,.card strong,
 .card .tiny,.card .small,.card .muted,.card .row,
@@ -218,12 +195,10 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .card .gold,.sheet .inner .gold{color:#b07d00}
 .card .green,.sheet .inner .green{color:var(--cash)}
 .card .red,.sheet .inner .red{color:var(--red)}
-/* keep white type on solid green/yellow chips and buttons inside cards */
 .btn,.chip,.badge,.tabs button,.card .btn,.sheet .inner .btn{text-shadow:none}
 .card .btn,.sheet .inner .btn{color:#fff}
 .card .btn.sec,.sheet .inner .btn.sec{color:var(--text)}
 
-/* ---------- chips ---------- */
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .chip{
   background:#ffffff;border:1.5px solid var(--line);color:var(--text);
@@ -231,33 +206,16 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 }
 .chip.on{background:var(--gold);color:#231a00;border-color:var(--gold)}
 
-/* ---------- keno board ---------- */
-/* ---------- KENO ROOM -------------------------------------------------------
-   A green-and-charcoal game room inside the light page, so a keno ticket looks
-   like the keno game people already know. Colours are sampled from Hulusport's
-   own screen: brand green #4dae4f, page #24292d, tiles #26333b, deep green
-   table felt #012f12, gold #ffc72c. Everything else on the page stays as it is.
-   ------------------------------------------------------------------------- */
 .kroom{
   background:linear-gradient(178deg,#20262b 0%,#181d21 55%,#12171a 100%);
   border-radius:16px;padding:14px 13px 16px;margin:0 0 12px;
   border:1.5px solid #2b3339;
   box-shadow:0 8px 26px rgba(2,26,14,.42);
 }
-.kroom .khead{
-  display:flex;align-items:center;gap:8px;margin-bottom:11px;
-}
-.kroom .khead b{
-  font-size:14.5px;font-weight:900;color:#ffffff;letter-spacing:.3px;
-}
-.kroom .khead .kpips{
-  margin-left:auto;font-size:12px;font-weight:800;color:#9fb3a8
-}
-.kroom .khead .kclub{
-  background:#4dae4f;color:#0b1712;font-size:10.5px;font-weight:900;
-  padding:3px 8px;border-radius:20px;letter-spacing:.4px
-}
-/* the felt the numbers sit on */
+.kroom .khead{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.kroom .khead b{font-size:14.5px;font-weight:900;color:#ffffff;letter-spacing:.3px}
+.kroom .khead .kpips{margin-left:auto;font-size:12px;font-weight:800;color:#9fb3a8}
+.kroom .khead .kclub{background:#4dae4f;color:#0b1712;font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:20px;letter-spacing:.4px}
 .kboard{
   display:grid;grid-template-columns:repeat(8,1fr);gap:6px;
   background:#012a10;border-radius:13px;padding:9px;
@@ -270,30 +228,17 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
   transition:transform .08s ease;
 }
 .knum:active{transform:scale(.92)}
-.knum.on{
-  background:#ffc72c;color:#231a00;border-color:#ffe083;
-  box-shadow:0 0 0 2.5px rgba(255,199,44,.35)
-}
-.knum.hit{
-  background:#4dae4f;color:#06250f;border-color:#7fe08a;
-  box-shadow:0 0 0 2.5px rgba(77,174,79,.45)
-}
+.knum.on{background:#ffc72c;color:#231a00;border-color:#ffe083;box-shadow:0 0 0 2.5px rgba(255,199,44,.35)}
+.knum.hit{background:#4dae4f;color:#06250f;border-color:#7fe08a;box-shadow:0 0 0 2.5px rgba(77,174,79,.45)}
 .knum.miss{opacity:.22;color:#7d9187}
-/* how many balls are left to draw */
 .kdraw{display:flex;gap:4px;margin-top:11px;flex-wrap:wrap}
-.kdraw i{
-  width:9px;height:9px;border-radius:50%;background:#2f3b43;display:block
-}
+.kdraw i{width:9px;height:9px;border-radius:50%;background:#2f3b43;display:block}
 .kdraw i.got{background:#4dae4f}
-/* the payout strip sits on the felt like a real keno card */
 .kpay{background:#141a1e;border:1.5px solid #2b3339;border-radius:13px;padding:10px 12px}
 .kpay .row{padding:3px 0}
 .kpay .hitp{color:#4dae4f;font-weight:900}
 .kpay .gold{color:#ffc72c}
 
-/* ---------- RACES (cars / dogs / horses) -------------------------------
-   Same charcoal room as keno so the games feel like one product. Each runner
-   gets its own lane with a posted price; the winner is decided by the server. */
 .rfield{padding-top:2px}
 .rlane{
   display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:12px;
@@ -318,7 +263,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .rwin b{display:block;font-size:16px;font-weight:900}
 .rwin span{font-size:12.5px;font-weight:700;color:#9fb3a8}
 
-/* ---------- odds buttons ---------- */
 .odds{display:flex;gap:6px;margin-top:8px}
 .odds button{
   flex:1;padding:10px 4px;border-radius:10px;background:var(--bg2);
@@ -330,7 +274,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .odds button.on{background:var(--gold);color:#231a00;border-color:var(--gold)}
 .odds button.on .lbl{color:#5c4700}
 
-/* ---------- crash display ---------- */
 .mult{
   font-size:56px;font-weight:900;text-align:center;letter-spacing:-2.5px;
   font-variant-numeric:tabular-nums;padding:16px 0 6px;
@@ -339,7 +282,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .crashbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
 .crashbar.won i{background:var(--cash)}
 
-/* ---------- home sport chips + match rows ---------- */
 .segbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .segbar::-webkit-scrollbar{display:none}
 .segbar button{
@@ -347,22 +289,24 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
   background:#fff;color:var(--text);font-size:13.5px;font-weight:900;white-space:nowrap;
 }
 .segbar button.on{background:var(--cash);border-color:var(--cash-dk);color:#fff}
-.segbar button .cnt{
-  margin-left:6px;background:#0c1f1614;border-radius:99px;padding:1px 7px;font-size:11.5px;
-}
+.home-filters{margin:0 0 6px}
+.home-filters .segbar{gap:5px;padding:1px 0 4px}
+.home-filters .segbar button{padding:6px 10px;border-width:1.5px;font-size:11.5px}
+.segbar button .cnt{margin-left:6px;background:#0c1f1614;border-radius:99px;padding:1px 7px;font-size:11.5px}
 .segbar button.on .cnt{background:#ffffff33}
 
-/* Never white: rows are a soft green that sits inside the mint block, so the
-   whole coupon reads as one green object with darker bands. */
-.mrow{
-  display:flex;align-items:center;gap:6px;padding:7px 10px;
-  background:#f1faf1;border-bottom:1.5px solid #cbe9cf;
-}
+.mrow{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#f1faf1;border-bottom:1.5px solid #cbe9cf}
 .mrow:last-child{border-bottom:0}
-.mrow:last-child{border-bottom:0}
+.mkbox{padding:0 10px 9px;display:flex;flex-direction:column;gap:6px}
+.mkrow{display:flex;align-items:center;gap:6px}
+.mkname{font-size:11px;font-weight:800;color:#5b7a68;width:74px;flex:0 0 74px}
+.mkpick{flex:1;min-width:0;padding:6px 4px;border-radius:9px;border:2px solid #7cc9a3;
+  background:#eafaf0;color:#075c33;font-size:12px;font-weight:900;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkpick b{font-size:12.5px}
+.mkpick:active{background:#d9f2df}
+
 .mrow .team{flex:1;min-width:0}
-/* Team names must be dark green on the pale row. They were inheriting the
-   header's white and vanishing into the background on a real phone. */
 .mrow .team div{font-size:13.5px;font-weight:800;line-height:1.4;color:#075c33;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mrow .team .when{font-size:11.5px;font-weight:800;color:#5b7a68;margin-top:1px}
@@ -372,10 +316,7 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
   text-align:center;font-size:16px;font-weight:900;color:#075c33;
   line-height:1.15;
 }
-.mrow .pick .lbl{
-  display:block;font-size:9.5px;color:#075c33;opacity:.7;
-  font-weight:900;line-height:1.1;letter-spacing:.4px;
-}
+.mrow .pick .lbl{display:block;font-size:9.5px;color:#075c33;opacity:.7;font-weight:900;line-height:1.1;letter-spacing:.4px}
 .mrow .pick.best{background:var(--brand);border-color:var(--brand-dk);color:#0c1f16}
 .mrow .pick.best .lbl{color:#5c4700;opacity:1}
 .mrow .pick:disabled{opacity:.42}
@@ -384,9 +325,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
   width:34px;flex:0 0 34px;padding:9px 0;border-radius:10px;border:2px solid var(--line);
   background:var(--card2);font-size:12px;font-weight:900;color:var(--muted);
 }
-/* A match block. The last version was a pale mint on a green page, which read
-   as white - so the colour now sits where it cannot be missed: a solid green
-   league band, a deeper mint body, and a white row per match. */
 .matchblock{
   background:linear-gradient(180deg,#f2fbef,#e2f4e4);
   border:2px solid #7cc9a3;border-radius:12px;
@@ -398,19 +336,14 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
   background:linear-gradient(90deg,#0b7a44,#0f9d58);
   letter-spacing:.2px;
 }
-.leaguehd .cnt{
-  margin-left:auto;background:#ffbe0b;color:#0c1f16;
-  border-radius:99px;padding:1px 8px;font-size:11px;
-}
+.leaguehd .cnt{margin-left:auto;background:#ffbe0b;color:#0c1f16;border-radius:99px;padding:1px 8px;font-size:11px}
 .leaguehd .sp{font-size:13px}
 .leaguehd .pill{margin-left:auto}
-
 .closedtag{
   flex:1;text-align:right;font-size:11.5px;font-weight:900;color:var(--muted);
   background:#0c1f160d;border-radius:8px;padding:8px 10px;
 }
 
-/* ---------- aviator sky ---------- */
 .sky{
   position:relative;height:190px;border-radius:14px;overflow:hidden;
   background:linear-gradient(#bfe9ff,#e8f7ff 60%,#f0faf4);
@@ -418,42 +351,25 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 }
 .sky.boom{background:linear-gradient(#3a1a1a,#5b2020 70%,#7a2a2a)}
 .sky.land{background:linear-gradient(#c9f5d8,#e8fdf0 60%,#f0faf4)}
-.trail{
-  position:absolute;left:0;bottom:0;height:3px;
-  background:linear-gradient(90deg,#06c167,#ffbe0b);
-  transition:width .12s linear;border-radius:0 3px 3px 0;
-}
+.trail{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#06c167,#ffbe0b);transition:width .12s linear;border-radius:0 3px 3px 0}
 .sky.boom .trail{background:var(--red)}
-.plane{
-  position:absolute;font-size:30px;line-height:1;
-  transition:left .12s linear,bottom .12s linear;
-  filter:drop-shadow(0 3px 6px rgba(12,31,22,.25));
-}
+.plane{position:absolute;font-size:30px;line-height:1;transition:left .12s linear,bottom .12s linear;filter:drop-shadow(0 3px 6px rgba(12,31,22,.25))}
 .sky.fly .plane{animation:bob .7s ease-in-out infinite alternate}
 @keyframes bob{from{transform:rotate(-8deg)}to{transform:rotate(2deg)}}
-.multbig{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:40px;font-weight:900;letter-spacing:-1px;color:#0c1f16;
-}
+.multbig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;letter-spacing:-1px;color:#0c1f16}
 .multbig.gold{color:#b57d00}
 .multbig.green{color:var(--cash)}
 .multbig.red{color:#ff6b6b}
 
-/* ---------- spin wheel ---------- */
 .wheelwrap{display:flex;justify-content:center;margin:8px 0 14px}
 .wheel{
   width:210px;height:210px;border-radius:50%;position:relative;
   border:7px solid #ffffff;box-shadow:0 4px 18px rgba(12,31,22,.16);
   transition:transform 3.4s cubic-bezier(.16,.9,.2,1);
+  --w1:var(--cash);--w0:#2e3a30;
 }
-.pointer{
-  position:absolute;top:-14px;left:50%;transform:translateX(-50%);
-  font-size:22px;color:var(--gold);
-}
-/* prizes on the wheel: green for a win, yellow for the no-prize wedges */
-.wheel{--w1:var(--cash);--w0:#2e3a30}
+.pointer{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:22px;color:var(--gold)}
 
-/* ---------- bottom nav ---------- */
 .nav{
   position:fixed;bottom:0;left:0;right:0;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding-bottom:env(safe-area-inset-bottom);
@@ -469,7 +385,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 .nav button.on{color:#0c1f16;font-weight:900}
 .nav button.on .ic{filter:saturate(1.3)}
 
-/* ---------- toast / sheet ---------- */
 .toast{
   position:fixed;left:50%;bottom:calc(var(--nav-h) + 20px);transform:translateX(-50%);
   background:#0c1f16;border:1px solid #0c1f16;color:#ffffff;
@@ -491,7 +406,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 }
 .sheet h3{margin:0 0 14px;font-size:18px;font-weight:900}
 
-/* ---------- tabs ---------- */
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{
@@ -500,7 +414,6 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 }
 .tabs button.on{background:var(--cash);color:#ffffff;border-color:var(--cash)}
 
-/* ---------- misc ---------- */
 .empty{text-align:center;color:rgba(255,255,255,.86);padding:34px 16px;font-size:14px;font-weight:700}
 .divider{height:1px;background:var(--line);margin:12px 0}
 .pill{
@@ -516,21 +429,18 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 </head>
 <body>
 
-<!-- ======================= TOP BAR ======================= -->
 <div class="top">
   <div class="logo" id="brandBox">Men<b>Bet</b></div>
   <div class="sp"></div>
   <div id="topRight"></div>
 </div>
 
-<!-- ======================= VIEWS ======================= -->
 <section class="view active" id="v-home"></section>
 <section class="view" id="v-sports"></section>
 <section class="view" id="v-games"></section>
 <section class="view" id="v-bets"></section>
 <section class="view" id="v-more"></section>
 
-<!-- ======================= BOTTOM NAV ======================= -->
 <nav class="nav">
   <button data-v="home" class="on" onclick="go('home')"><span class="ic">🏠</span>Home</button>
   <button data-v="sports" onclick="go('sports')"><span class="ic">⚽</span>Sports</button>
@@ -545,20 +455,12 @@ label{display:block;font-size:12.5px;color:#ffffff;margin:0 0 5px 2px;font-weigh
 </div>
 
 <script>
-/* ===========================================================================
-   1. CONFIG
-   =========================================================================== */
 const API = 'https://menbet-api2.onrender.com';
-const BRAND = 'MenBet';             // one word: rename the site here
+const BRAND = 'MenBet';
 const BRAND_HTML = 'Men<b>Bet</b>';
 
-/* ===========================================================================
-   2. STATE  (token is the only thing persisted; money always comes from API)
-   =========================================================================== */
 const LS = {
   get k(){ return 'rb_token'; },
-  /* Who the token belongs to: 'player' or 'agent'. Kept beside the token so a
-     reload cannot turn an agent session into a player one. */
   get s(){ return 'rb_scope'; },
   readScope(){ try{ return localStorage.getItem('rb_scope') }catch(e){ return null } },
   writeScope(v){ try{ localStorage.setItem('rb_scope', v) }catch(e){} },
@@ -569,8 +471,8 @@ const LS = {
 
 const S = {
   token: LS.read(),
-  scope: LS.readScope(),   // 'player' | 'agent' | null
-  me: null,          // /api/auth/me response
+  scope: LS.readScope(),
+  me: null,
   bal: '0.00',
   config: null,
   paytables: null,
@@ -581,16 +483,13 @@ const S = {
   tickets: [],
   view: 'home',
   gamesTab: 'keno',
-  sportsTab: 'all',   // Sports page starts on every sport
+  sportsTab: 'all',
   busy: false,
-  filter: 'all',      // home page: all | live | today | tomorrow
-  league: '',         // home page: the league picked in the slider
-  sport: 'all',       // home page: which sport chip is lit
+  filter: 'all',
+  league: '',
+  sport: 'all',
 };
 
-/* ===========================================================================
-   3. API HELPER
-   =========================================================================== */
 async function api(path, opts = {}) {
   const headers = Object.assign({}, opts.headers || {});
   if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
@@ -605,9 +504,6 @@ async function api(path, opts = {}) {
     throw new Error('No connection. Check your internet.');
   }
   if (res.status === 401 && S.token) {
-    // a real session expired (the server keeps sessions in memory, so a restart
-    // logs everyone out). Drop it and ask them back in. A 401 with no token is
-    // just a failed login, and must show the server's own message instead.
     logoutLocal();
     throw new Error('Please sign in again.');
   }
@@ -622,9 +518,6 @@ async function api(path, opts = {}) {
   return body;
 }
 
-/* ===========================================================================
-   4. SMALL HELPERS
-   =========================================================================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -644,9 +537,12 @@ function closeSheet() { $('sheet').classList.remove('show'); }
 const REASONS = {
   game_round: 'Game round', keno_bet: 'Keno bet', keno_win: 'Keno win',
   crash_bet: 'Crash bet', crash_win: 'Crash win', spin_bet: 'Spin', spin_win: 'Spin win',
-  sports_bet: 'Sports bet', sports_win: 'Bet won', sports_loss: 'Bet lost',
-  deposit: 'Deposit', withdrawal: 'Withdrawal', bonus: 'Bonus',
-  weekly_cashback: 'Weekly cashback', agent_credit: 'Agent credit',
+  sports_bet: 'Sports bet', sports_stake: 'Sports bet', sports_win: 'Bet won',
+  sports_lost: 'Bet lost', sports_void: 'Bet void refund',
+  deposit: 'Deposit', first_deposit_bonus: 'First deposit bonus',
+  withdrawal: 'Withdrawal held', withdrawal_refund: 'Withdrawal refunded',
+  bonus: 'Bonus', weekly_cashback: 'Weekly cashback',
+  agent_credit: 'Agent credit', owner_adjust: 'Account adjustment',
 };
 function prettyReason(reason, ref) {
   const base = REASONS[reason] || (reason || 'Transaction');
@@ -662,20 +558,17 @@ function renderTopRight() {
   const el = $('topRight');
   if (!el) return;
   if (S.me) {
-    // signed in: who you are, then your money
     el.innerHTML = `
       <div class="tr">
         <span class="who">${esc((S.me.name || '').split(' ')[0])}</span>
         <button class="bal" onclick="openWallet()"><span>${fmt(S.bal)}</span> ETB</button>
       </div>`;
   } else {
-    // guest: the two things they came to do
     el.innerHTML = `
       <div class="tr">
         <button class="ghost" onclick="openAuth('login')">Login</button>
         <button class="solid" onclick="openAuth('signup')">Register</button>
-      </div>
-`;
+      </div>`;
   }
 }
 
@@ -690,13 +583,6 @@ function go(v) {
   render();
 }
 
-/* ===========================================================================
-   4b. AGENT DESK
-   An agent is not a player with extra powers: he has his own login, his own
-   float, and his own players. This screen is deliberately narrow - load credit
-   from float, and see the ledger - because money that moves by hand is money
-   that must be explainable afterwards.
-   =========================================================================== */
 function openAgentLogin() {
   openSheet(`
     <h3>🏪 Agent sign in</h3>
@@ -736,8 +622,7 @@ async function renderAgent() {
   const el = $('v-bets');
   el.innerHTML = '<div class="card"><b>Loading agent desk…</b></div>';
   try {
-    const [me, players, ledger] = await Promise.all([
-      api('/api/agent/ledger'),                 // carries the float
+    const [players, ledger] = await Promise.all([
       api('/api/agent/players'),
       api('/api/agent/ledger'),
     ]);
@@ -815,9 +700,6 @@ function logoutAgent() {
   go('home'); render();
 }
 
-/* ===========================================================================
-   5. AUTH
-   =========================================================================== */
 function logoutLocal() {
   S.token = null; S.me = null; S.scope = null;
   LS.clear(); LS.writeScope(''); setBalance('0.00');
@@ -893,13 +775,9 @@ async function refreshMe() {
     S.me = null; setBalance('0.00');
   }
 }
-
-/* ===========================================================================
+   /* ===========================================================================
    6. HOME
    =========================================================================== */
-/* Sports are not a fixed menu: whatever the operator has published becomes a
-   chip. These are only the names we can draw nicely - an unknown sport still
-   shows, with a plain ball for an icon, so a new league never stays invisible. */
 const SPORT_ICON = {
   football: '⚽', basketball: '🏀', volleyball: '🏐', tennis: '🎾',
   boxing: '🥊', athletics: '🏃', cycling: '🚴', cricket: '🏏',
@@ -923,7 +801,8 @@ function sportChip(k, count) {
 
 function renderHome() {
   const g = [
-    ['keno', '🔢', 'Keno', 'keno'],
+    ['keno', '🔢', 'Keno 80', 'keno'],
+    ['mini_keno', '🔢', 'Mini Keno', 'keno'],
     ['aviator', '✈️', 'Aviator', 'aviator'],
     ['cars', '🏎️', 'Cars', 'race'],
     ['dogs', '🐕', 'Dogs', 'race'],
@@ -943,26 +822,37 @@ function renderHome() {
       <p>Sports betting and instant games. Real ETB — Telebirr or CBE.</p>
     </div>
 
-    <div class="segbar" id="home-sports"></div>
-    <div class="segbar" id="home-leagues"></div>
-    <div class="segbar" id="home-when">
-      ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
-         ['tomorrow', 'Tomorrow']].map(([k, l]) =>
-        `<button class="${S.filter === k ? 'on' : ''}"
-          onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
+    <div class="odds-note" role="status">
+      <span class="icon">⚽</span>
+      <div><b>Football odds — coming soon</b>
+        <p>Prices will be reviewed before display. Launch is subject to approval; football betting is not open yet.</p>
+        <p class="am" lang="am"><b>የእግር ኳስ ውርርድ ዕድሎች — በቅርቡ</b><br>
+          ዕድሎቹ ከመታየታቸው በፊት ይገመገማሉ። አገልግሎቱ ተገቢው ፈቃድ ከተገኘ በኋላ ይጀምራል፤ የእግር ኳስ ውርርድ ገና አልተከፈተም።</p>
+      </div>
     </div>
 
-    <div id="home-events"><div class="card empty">Loading matches…</div></div>
-
-    <div class="sec" style="margin-top:4px"><h2>🎮 Games</h2>
+    <div class="sec" style="margin-top:2px"><h2>🎮 Games</h2>
       <span class="more" onclick="go('games')">See all ›</span></div>
-    <div class="rail">
+    <div class="rail" style="margin-bottom:6px">
       ${g.map(([k, ic, nm]) => `
         <div class="tile" onclick="pickGame('${k}')">
           <div class="art ${k}">${ic}</div>
           <div class="nm">${nm}</div>
         </div>`).join('')}
     </div>
+
+    <div class="home-filters" aria-label="Match filters">
+      <div class="segbar" id="home-sports"></div>
+      <div class="segbar" id="home-leagues"></div>
+      <div class="segbar" id="home-when">
+        ${[['all', 'All'], ['live', '🔴 Live'], ['today', 'Today'],
+           ['tomorrow', 'Tomorrow']].map(([k, l]) =>
+          `<button class="${S.filter === k ? 'on' : ''}"
+            onclick="S.filter='${k}';renderHome()">${l}</button>`).join('')}
+      </div>
+    </div>
+
+    <div id="home-events"><div class="card empty">Loading matches…</div></div>
 
     <div class="promo">
       <div class="ic">🎁</div>
@@ -984,15 +874,11 @@ function renderHome() {
   renderTicker();
 }
 
-/* The match list on the home page, grouped by league the way a printed coupon
-   is. Every price shown here comes from the server; a started match shows no
-   price at all rather than a stale one. */
 function renderHomeEvents() {
   const box = $('home-events');
   const chips = $('home-sports');
   if (!box) return;
 
-  const now = Date.now();
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
   const tomorrow = new Date(dayStart.getTime() + 86400000);
 
@@ -1020,9 +906,8 @@ function renderHomeEvents() {
   };
 
   const shown = S.events.filter(keep);
-  const CAP = 40;                      // how many rows one page will draw
+  const CAP = 40;
 
-  // league slider: every league on the board, one tap away. No typing.
   const lbar = $('home-leagues');
   if (lbar) {
     const lc = {};
@@ -1039,7 +924,6 @@ function renderHomeEvents() {
          ${esc(k)} <span class="cnt">${lc[k]}</span></button>`).join('');
   }
 
-  // sport chips with honest counts - one per sport the operator publishes
   if (chips) {
     const counts = {};
     S.events.forEach(e => { const k = sportKey(e); counts[k] = (counts[k] || 0) + 1; });
@@ -1052,9 +936,6 @@ function renderHomeEvents() {
          onclick="S.sport='${k}';renderHomeEvents()">${sportChip(k, counts[k])}</button>`).join('');
   }
 
-  // With no matches at all, three empty sliders and a blank card look broken.
-  // Show one honest line instead, and bring the whole book back the moment a
-  // match is published.
   if (!S.events.length) {
     if (chips) chips.innerHTML = '';
     if (lbar) lbar.innerHTML = '';
@@ -1063,7 +944,7 @@ function renderHomeEvents() {
       <b>No matches published yet</b>
       <div class="tiny muted" style="margin-top:4px">
         The sportsbook fills up as soon as the operator adds matches.
-        The games below are open right now.
+        You can choose a game from the strip above.
       </div></div>`;
     return;
   }
@@ -1073,12 +954,12 @@ function renderHomeEvents() {
     return;
   }
 
-  // A page ordered by kick-off time alone is a random-looking pile of leagues:
-  // a Champions League tie at 20:45 sits above a Premier League one at 22:00.
-  // The house rule is league first, then time inside each league - which is how
-  // a punter actually reads a coupon.
   const RANK = ['premier league', 'la liga', 'serie a', 'champions league',
-                'bundesliga', 'ligue 1', 'europa league'];
+                'bundesliga', 'ligue 1', 'europa league',
+                'saudi pro league', 'primeira liga', 'portuguese primeira liga',
+                'scottish premiership', 'scotland · premiership', 'belgium · pro league',
+                'netherlands · eredivisie', 'sweden · allsvenskan',
+                'eredivisie', 'allsvenskan'];
   const rankOf = k => {
     const low = String(k).toLowerCase();
     for (let i = 0; i < RANK.length; i++) if (low.includes(RANK[i])) return i;
@@ -1116,13 +997,8 @@ function renderHomeEvents() {
         const day = when && !live
           ? when.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
 
-        // Only the prices that exist become boxes. A match with no price on a
-        // market gets one honest line instead of three dead dashes, and a match
-        // that has kicked off says so once rather than showing three locked
-        // boxes that look like a broken page.
         const sides = [['home', '1', o.home], ['draw', 'X', o.draw], ['away', '2', o.away]]
           .filter(([, , price]) => price);
-        // the biggest price on the row is the one a punter hunts for: mark it
         const top = sides.length ? Math.max(...sides.map(([, , p]) => Number(p))) : 0;
 
         const price_boxes = dis
@@ -1135,6 +1011,19 @@ function renderHomeEvents() {
                   <span class="lbl">${lbl}</span>${Number(price).toFixed(2)}</button>`).join('')
             : `<span class="closedtag">Odds coming soon</span>`;
 
+        const mk = e.markets || {};
+        const MK_ORDER = [['ou25', 'Total goals'], ['btts', 'Both score'], ['dc', 'Double chance'], ['dnb', 'Draw no bet']];
+        const mkBtns = dis ? '' : MK_ORDER
+          .filter(([k]) => (mk[k] || []).length)
+          .map(([k, label]) => {
+            const sides = mk[k].map(o => `
+              <button class="mkpick" onclick="betSlip('${esc(e.id)}','${esc(o.outcome)}',
+                '${esc(e.home)} vs ${esc(e.away)}','${esc(mkLabel(k, o.outcome))}',${o.price},'${k}')">
+                ${esc(mkLabel(k, o.outcome))} <b>${Number(o.price).toFixed(2)}</b></button>`).join('');
+            return `<div class="mkrow"><span class="mkname">${esc(label)}</span>${sides}</div>`;
+          }).join('');
+        const mkBlock = mkBtns ? `<div class="mkbox">${mkBtns}</div>` : '';
+
         return `
         <div class="mrow">
           <div class="team">
@@ -1143,7 +1032,7 @@ function renderHomeEvents() {
             <div class="when">${esc(time)} ${esc(day)}</div>
           </div>
           ${price_boxes}
-        </div>`;
+        </div>${mkBlock}`;
       }).join('')}
     </div>`).join('')
     + (shown.length > CAP
@@ -1152,9 +1041,16 @@ function renderHomeEvents() {
         : '');
 }
 
+function mkLabel(market, outcome) {
+  const M = {
+    ou25: { over: 'Over 2.5', under: 'Under 2.5' },
+    btts: { yes: 'Both score', no: 'Not both' },
+    dc: { '1x': 'Home/Draw', x2: 'Draw/Away', '12': 'Home/Away' },
+    dnb: { home: 'Home', away: 'Away' },
+  };
+  return (M[market] || {})[outcome] || outcome;
+}
 
-/* A booking code: the short ticket number a player reads back to his friend, or
-   types himself to reopen a slip he built earlier. */
 function openCodeTicket() {
   openSheet(`
     <h3>🎟️ Booking code</h3>
@@ -1192,7 +1088,6 @@ function pickGame(k) {
    7. SPORTS
    =========================================================================== */
 function renderSports() {
-  // Every sport that has a match on the board, not a hard-coded three.
   const counts = {};
   S.events.forEach(e => { const k = sportKey(e); counts[k] = (counts[k] || 0) + 1; });
   const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
@@ -1250,7 +1145,7 @@ function eventCard(e) {
     </div>`;
 }
 
-function betSlip(eventId, sel, match, pick, odds) {
+function betSlip(eventId, sel, match, pick, odds, market) {
   if (!S.me) return openAuth('login');
   openSheet(`
     <h3>Place bet</h3>
@@ -1267,7 +1162,7 @@ function betSlip(eventId, sel, match, pick, odds) {
     </div>
     <div class="card row"><span class="muted small">Possible win</span>
       <b class="gold" style="margin-left:auto" id="b-win">${fmt(50 * odds)} ETB</b></div>
-    <button class="btn" id="b-go" onclick="placeBet('${esc(eventId)}','${esc(sel)}',${odds})">Confirm bet</button>
+    <button class="btn" id="b-go" onclick="placeBet('${esc(eventId)}','${esc(sel)}',${odds},'${esc(market || '1x2')}')">Confirm bet</button>
     <button class="btn sec" style="margin-top:8px" onclick="closeSheet()">Cancel</button>
   `);
   $('b-stake').addEventListener('input', () => calcWin(odds));
@@ -1279,14 +1174,15 @@ function calcWin(odds) {
   if (w) w.textContent = fmt(st * odds) + ' ETB';
 }
 
-async function placeBet(eventId, selection, odds) {
+async function placeBet(eventId, selection, odds, market) {
   const stake = Number($('b-stake').value || 0);
   if (!(stake > 0)) return toast('Enter a stake', 1);
   const btn = $('b-go'); btn.disabled = true;
   try {
     const r = await api('/api/sports/bet', {
       method: 'POST',
-      json: { event_id: eventId, selection, stake_etb: String(stake) },
+      json: { event_id: eventId, market: market || '1x2',
+              selection, stake_etb: String(stake) },
     });
     closeSheet();
     const pot = (r.ticket && r.ticket.potential_etb) || (stake * odds);
@@ -1302,7 +1198,8 @@ async function placeBet(eventId, selection, odds) {
 function renderGames() {
   const t = S.gamesTab;
   const tabs = [
-    ['keno', '🔢 Keno'], ['aviator', '✈️ Aviator'],
+    ['keno', '🔢 Keno 80'], ['mini_keno', '🔢 Mini Keno'],
+    ['aviator', '✈️ Aviator'],
     ['cars', '🏎️ Cars'], ['dogs', '🐕 Dogs'], ['horses', '🐎 Horses'],
     ['crash', '🚀 Crash'], ['spin', '🎡 Spin'], ['crates', '🎁 Crates'],
   ];
@@ -1313,7 +1210,7 @@ function renderGames() {
     </div>
     <div id="g-body"></div>
   `;
-  ({ keno: renderKeno, aviator: renderAviator,
+  ({ keno: renderKeno, mini_keno: renderKeno, aviator: renderAviator,
      crash: renderCrash, spin: renderSpin, crates: renderCrates,
      cars: renderRace, dogs: renderRace, horses: renderRace })[t]();
 }
@@ -1332,44 +1229,53 @@ function gameShell(inner) {
   $('g-body').innerHTML = inner;
 }
 
-/* ---------- KENO ---------- */
-// The smallest bet the owner allows. Comes from the server, so changing it in the
-// console changes every stake box in the app without touching this file.
 function minBet() {
   const v = Number(S.minStake);
   return Number.isFinite(v) && v >= 1 ? v : 2;
 }
 
-const K = { picks: [], drawn: [], busy: false, last: '', stake: minBet() };
+const K = {
+  keno: { picks: [], drawn: [], busy: false, last: '', stake: minBet() },
+  mini_keno: { picks: [], drawn: [], busy: false, last: '', stake: minBet() },
+};
+function kenoGameKey() { return S.gamesTab === 'mini_keno' ? 'mini_keno' : 'keno'; }
+function kenoState() { return K[kenoGameKey()]; }
 
 function renderKeno() {
   if (!S.me) { $('g-body').innerHTML = loginPromptHTML(); return; }
-  const n = K.picks.length;
-  const hits = K.drawn.length ? K.picks.filter(p => K.drawn.includes(p)).length : 0;
-  const table = kenoTableFor(n);
+  const gameKey = kenoGameKey();
+  const state = kenoState();
+  const n = state.picks.length;
+  const hits = state.drawn.length ? state.picks.filter(p => state.drawn.includes(p)).length : 0;
+  const table = kenoTableFor(n, gameKey);
+  const rules = (S.paytables && S.paytables[gameKey]) || {};
+  const maxPicks = Number(rules.max_picks) || 10;
+  const drawCount = Number(rules.draw_count) || (gameKey === 'mini_keno' ? 10 : 20);
+  const poolSize = Number(rules.pool_size) || (gameKey === 'mini_keno' ? 40 : 80);
 
-  const drawn = K.drawn.length;
+  const drawn = state.drawn.length;
   $('g-body').innerHTML = `
     <div class="kroom">
       <div class="khead">
-        <span class="kclub">KENO</span>
-        <b>Fast Keno</b>
-        <span class="kpips">${n} / 10 picked</span>
+        <span class="kclub">${gameKey === 'mini_keno' ? 'MINI 40' : 'KENO 80'}</span>
+        <b>${gameKey === 'mini_keno' ? 'Mini Keno' : 'Keno 80'}</b>
+        <span class="kpips">${n} / ${maxPicks} picked</span>
       </div>
+      <div class="tiny muted" style="padding:0 0 8px">Pick up to ${maxPicks} of ${poolSize} numbers; ${drawCount} will be drawn.</div>
       <div class="kboard">
-        ${Array.from({ length: 80 }, (_, i) => i + 1).map(num => {
-          const on = K.picks.includes(num);
-          const hit = K.drawn.includes(num);
+        ${Array.from({ length: poolSize }, (_, i) => i + 1).map(num => {
+          const on = state.picks.includes(num);
+          const hit = state.drawn.includes(num);
           const cls = hit ? (on ? 'hit' : 'miss') : (on ? 'on' : '');
-          return `<button class="knum ${cls}" onclick="kToggle(${num})" ${K.busy ? 'disabled' : ''}>${num}</button>`;
+          return `<button class="knum ${cls}" onclick="kToggle(${num})" ${state.busy ? 'disabled' : ''}>${num}</button>`;
         }).join('')}
       </div>
       <div class="kdraw">
-        ${Array.from({ length: 20 }, (_, i) => `<i class="${i < drawn ? 'got' : ''}"></i>`).join('')}
+        ${Array.from({ length: drawCount }, (_, i) => `<i class="${i < drawn ? 'got' : ''}"></i>`).join('')}
       </div>
       <div class="chips" style="margin:11px 0 0">
-        ${[3, 5, 8, 10].map(v => `<button class="chip" onclick="kQuick(${v})" ${K.busy ? 'disabled' : ''}>Quick ${v}</button>`).join('')}
-        <button class="chip" onclick="kClear()" ${K.busy ? 'disabled' : ''}>Clear</button>
+        ${[3, 5, 8, 10].map(v => `<button class="chip" onclick="kQuick(${v})" ${state.busy ? 'disabled' : ''}>Quick ${v}</button>`).join('')}
+        <button class="chip" onclick="kClear()" ${state.busy ? 'disabled' : ''}>Clear</button>
       </div>
     </div>
 
@@ -1393,20 +1299,20 @@ function renderKeno() {
 
     <label>Stake (ETB)</label>
     <input id="k-stake" type="number" inputmode="decimal" min="${minBet()}" step="${minBet()}"
-      value="${K.stake}" ${K.busy ? 'disabled' : ''}>
+      value="${state.stake}" ${state.busy ? 'disabled' : ''}>
     <div class="chips" style="margin:-4px 0 10px">
-      ${[minBet(), minBet() * 5, minBet() * 10, minBet() * 50].map((v, i) =>
-        `<button class="chip" onclick="$('k-stake').value=${v}" ${K.busy ? 'disabled' : ''}>${+v.toFixed(2)}</button>`).join('')}
+      ${[minBet(), minBet() * 5, minBet() * 10, minBet() * 50].map(v =>
+        `<button class="chip" onclick="$('k-stake').value=${v}" ${state.busy ? 'disabled' : ''}>${+v.toFixed(2)}</button>`).join('')}
     </div>
-    <button class="btn" onclick="kPlay()" ${K.busy || !n || !table ? 'disabled' : ''}>
-      ${K.busy ? '⏳ Drawing…' : (K.drawn.length ? 'Play again' : 'Draw')}
+    <button class="btn" onclick="kPlay()" ${state.busy || !n || !table ? 'disabled' : ''}>
+      ${state.busy ? '⏳ Drawing…' : (state.drawn.length ? 'Play again' : 'Draw')}
     </button>
-    ${K.last ? `<div class="card" style="text-align:center;margin-top:10px">${K.last}</div>` : ''}
+    ${state.last ? `<div class="card" style="text-align:center;margin-top:10px">${state.last}</div>` : ''}
   `;
 }
 
-function kenoTableFor(n) {
-  const pt = S.paytables && S.paytables.keno;
+function kenoTableFor(n, gameKey = kenoGameKey()) {
+  const pt = S.paytables && S.paytables[gameKey];
   if (!pt || !pt.tables || !pt.tables[String(n)]) return null;
   return pt.tables[String(n)].multipliers;
 }
@@ -1419,54 +1325,70 @@ async function retryPayouts() {
 }
 
 function kToggle(num) {
-  if (K.busy) return;
-  if (K.drawn.length) { K.drawn = []; K.last = ''; }
-  const i = K.picks.indexOf(num);
-  if (i >= 0) K.picks.splice(i, 1);
-  else if (K.picks.length < 10) K.picks.push(num);
-  else return toast('Maximum 10 numbers', 1);
+  const gameKey = kenoGameKey();
+  const state = kenoState();
+  const rules = (S.paytables && S.paytables[gameKey]) || {};
+  const poolSize = Number(rules.pool_size) || (gameKey === 'mini_keno' ? 40 : 80);
+  const maxPicks = Number(rules.max_picks) || 10;
+  if (state.busy) return;
+  if (num < 1 || num > poolSize) return;
+  if (state.drawn.length) { state.drawn = []; state.last = ''; }
+  const i = state.picks.indexOf(num);
+  if (i >= 0) state.picks.splice(i, 1);
+  else if (state.picks.length < maxPicks) state.picks.push(num);
+  else return toast(`Maximum ${maxPicks} numbers`, 1);
   renderKeno();
 }
 
 function kQuick(n) {
-  if (K.busy) return;
-  K.drawn = []; K.last = '';
-  const all = Array.from({ length: 80 }, (_, i) => i + 1);
-  K.picks = [];
-  while (K.picks.length < n) {
+  const gameKey = kenoGameKey();
+  const state = kenoState();
+  const rules = (S.paytables && S.paytables[gameKey]) || {};
+  const poolSize = Number(rules.pool_size) || (gameKey === 'mini_keno' ? 40 : 80);
+  const maxPicks = Number(rules.max_picks) || 10;
+  if (state.busy || n > maxPicks) return;
+  state.drawn = []; state.last = '';
+  const all = Array.from({ length: poolSize }, (_, i) => i + 1);
+  state.picks = [];
+  while (state.picks.length < n) {
     const v = all[Math.floor(Math.random() * all.length)];
-    if (!K.picks.includes(v)) K.picks.push(v);
+    if (!state.picks.includes(v)) state.picks.push(v);
   }
-  K.picks.sort((a, b) => a - b);
+  state.picks.sort((a, b) => a - b);
   renderKeno();
 }
 
-function kClear() { if (!K.busy) { K.picks = []; K.drawn = []; K.last = ''; renderKeno(); } }
+function kClear() {
+  const state = kenoState();
+  if (!state.busy) { state.picks = []; state.drawn = []; state.last = ''; renderKeno(); }
+}
 
 async function kPlay() {
   if (!S.me) return needLogin();
+  const gameKey = kenoGameKey();
+  const state = kenoState();
   const stake = Number($('k-stake').value || 0);
-  if (K.picks.length < 1) return toast('Pick at least one number', 1);
+  if (state.picks.length < 1) return toast('Pick at least one number', 1);
   if (!(stake > 0)) return toast('Enter a stake', 1);
 
-  K.stake = stake; K.busy = true; K.drawn = []; K.last = ''; renderKeno();
+  const picks = state.picks.slice();
+  state.stake = stake; state.busy = true; state.drawn = []; state.last = ''; renderKeno();
   try {
     const r = await api('/api/games/round', {
       method: 'POST',
-      json: { game: 'keno', stake_etb: String(stake), picks: K.picks },
+      json: { game: gameKey, stake_etb: String(stake), picks },
     });
-    // animate the balls the SERVER drew
     const drawn = r.outcome.drawn || [];
     for (let i = 0; i < drawn.length; i++) {
-      K.drawn.push(drawn[i]);
-      if (S.view === 'games' && S.gamesTab === 'keno') renderKeno();
+      state.drawn.push(drawn[i]);
+      if (S.view === 'games' && S.gamesTab === gameKey) renderKeno();
       await new Promise(s => setTimeout(s, 55));
     }
     await new Promise(s => setTimeout(s, 260));
-    K.busy = false;
+    state.busy = false;
     const mult = Number(r.outcome.multiplier || 0);
     const pay = Number(r.payout_etb || 0);
-    K.last = mult > 0
+    state.last = mult > 0
       ? `<div class="green" style="font-weight:800;font-size:17px">🎉 ${r.outcome.hits} hits → +${fmt(pay)} ETB</div>
          <div class="tiny muted">×${mult.toFixed(2)} on ${fmt(stake)} ETB</div>`
       : `<div class="red" style="font-weight:800;font-size:16px">❌ ${r.outcome.hits} hits — no win</div>
@@ -1474,14 +1396,12 @@ async function kPlay() {
     setBalance(r.balance_etb);
     renderKeno();
   } catch (e) {
-    K.busy = false; K.drawn = [];
+    state.busy = false; state.drawn = [];
     toast(e.message, 1); renderKeno();
   }
 }
 
-/* ---------- RACES ---------- */
 const R = { busy: false, field: 'cars', pick: null, last: null, racing: false, progress: 0 };
-
 const RACE_ICON = { cars: '🏎️', dogs: '🐕', horses: '🐎' };
 
 async function renderRace() {
@@ -1557,8 +1477,6 @@ async function rRace() {
 
   R.busy = true; R.racing = true; R.progress = 0; R.last = null;
   renderRace();
-  // a short, honest build-up: the server already decided the winner, this only
-  // shows the race finishing. Nothing here can change the outcome.
   const step = setInterval(() => {
     R.progress = Math.min(96, R.progress + 12);
     const bar = document.querySelector('.rtrack i');
@@ -1594,7 +1512,6 @@ async function rRace() {
   }
 }
 
-/* ---------- CRASH ---------- */
 const C = { running: false, mult: 1.0, crashAt: null, cashed: false, finished: false, stake: 50, timer: null, target: null };
 
 function renderCrash() {
@@ -1655,13 +1572,11 @@ async function crashPlay() {
     if (S.view === 'games' && S.gamesTab === 'crash') renderCrash();
   }, 90);
 
-  // how long the animation runs: grows fast, capped
   const duration = Math.min(2600, 500 + target * 420);
 
   setTimeout(async () => {
     clearInterval(C.timer);
     if (!C.running) return;
-    // the phone sends only the intent: stake + cash-out point
     try {
       const r = await api('/api/games/round', {
         method: 'POST',
@@ -1689,29 +1604,16 @@ async function crashPlay() {
 }
 
 function crashCash() {
-  // cosmetic only: the server already decided. Stop the animation.
   clearInterval(C.timer);
   C.running = false;
   renderCrash();
 }
 
-/* ---------- AVIATOR ----------
-   Same maths as crash, different product: the plane flies while the multiplier
-   climbs, and the player's cash-out point is fixed BEFORE the flight starts.
-   The server draws the crash point from the same fair-by-construction
-   distribution, so a fixed target of c returns exactly (100 - edge)% on average
-   no matter which target the player picks. The flight animation is theatre: the
-   result is already sealed server-side by the time the plane moves.
-   --------------------------------------------------------------------------- */
 const A = {
-  phase: 'idle',     // idle | flying | won | lost
+  phase: 'idle',
   mult: 1.0, crashAt: null, target: 2.0, stake: 20,
   timer: null, last: '', busy: false,
 };
-
-/* Cash-out targets worth offering: a low one for grinders, a high one for the
-   player who wants the story. The price shown is honest - the chance of
-   reaching each target is (100 - edge)/target. */
 const A_TARGETS = [1.5, 2, 3, 5, 10];
 
 function aviatorReset() {
@@ -1725,7 +1627,6 @@ function renderAviator() {
   const floor = minBet();
   if (!(A.stake >= floor)) A.stake = floor;
 
-  // the plane climbs along a fixed arc as the multiplier grows; both stop at 1.0
   const climb = Math.min(100, Math.log(Math.max(1, A.mult)) * 62);
   const live = A.phase === 'flying';
   const won = A.phase === 'won';
@@ -1796,12 +1697,10 @@ async function aviatorPlay() {
   clearInterval(A.timer);
   A.timer = setInterval(() => {
     if (A.phase !== 'flying') return;
-    // climbs fast early, slows as it grows - the same feel as the crash game
     A.mult = Math.min(A.mult + 0.03 + A.mult * 0.004, 200);
     if (S.view === 'games' && S.gamesTab === 'aviator') renderAviator();
   }, 90);
 
-  // the phone sends only the intent: the stake and the point to cash out at
   setTimeout(async () => {
     clearInterval(A.timer);
     if (A.phase !== 'flying') return;
@@ -1834,15 +1733,12 @@ async function aviatorPlay() {
   }, Math.min(2400, 700 + target * 400));
 }
 
-/* ---------- SPIN ---------- */
 const W = { busy: false, angle: 0, stake: 50, last: '' };
 
 function renderSpin() {
   if (!S.me) { $('g-body').innerHTML = loginPromptHTML(); return; }
   const pt = (S.paytables && S.paytables.spin) || {};
   const prizes = pt.prizes || [];
-  // one blank slice always sits between the prizes, so the wheel matches the
-  // server's blank_pct instead of pretending every slice pays
   const segs = [];
   prizes.forEach(p => { segs.push({ m: Number(p.multiplier), color: '#06c167' }); segs.push({ m: 0, color: '#dfeee6' }); });
   if (!segs.length) for (let i = 0; i < 8; i++) segs.push({ m: 0, color: '#dfeee6' });
@@ -1893,7 +1789,6 @@ async function spinPlay() {
     if (idx < 0) idx = segs.findIndex(v => v === 0);
     if (idx < 0) idx = 0;
     const n = segs.length, deg = 360 / n;
-    // spin so the winning segment lands under the pointer at the top
     W.angle += 1440 + (360 - (idx * deg + deg / 2));
     renderSpin();
     await new Promise(s => setTimeout(s, 3500));
@@ -1906,7 +1801,6 @@ async function spinPlay() {
   } catch (e) { W.busy = false; toast(e.message, 1); renderSpin(); }
 }
 
-/* ---------- CRATES ---------- */
 const B = { busy: false, stake: 50, last: '' };
 
 function renderCrates() {
@@ -1967,8 +1861,7 @@ function loginPromptHTML() {
     <div style="margin-top:14px"><button class="btn" onclick="openAuth('login')">Sign in / Register</button></div>
   </div>`;
 }
-
-/* ===========================================================================
+   /* ===========================================================================
    9. MY BETS
    =========================================================================== */
 function renderBets() {
@@ -2033,7 +1926,7 @@ async function loadTickets(showToast) {
    10. WALLET
    =========================================================================== */
 function openWallet() {
-  if (!S.me) return openAuth('login');   // deliberately the login sheet, not needLogin
+  if (!S.me) return openAuth('login');
   const me = S.me;
   openSheet(`
     <h3>💳 Wallet</h3>
@@ -2049,7 +1942,7 @@ function openWallet() {
         <span class="muted">Bonus locked</span>
         <b class="gold" style="margin-left:auto">${fmt(me.bonus_locked_etb)} ETB</b></div>
         <div class="tiny muted" style="margin-top:5px">
-          Finish wagering to unlock it.</div>` : ''}
+          Wager ${fmt(me.wagering_remaining_etb || 0)} ETB more to unlock it.</div>` : ''}
     </div>
     <button class="btn" onclick="openDeposit()">➕ Deposit</button>
     <button class="btn sec" style="margin-top:8px" onclick="openWithdraw()">🏦 Withdraw</button>
@@ -2065,11 +1958,10 @@ function logoutNow() {
 
 async function openDeposit() {
   if (!S.me) return needLogin();
+  dProofFile = null;
   openSheet(`<h3>➕ Deposit</h3><div class="empty">Loading payment details…</div>`);
   let methods = { methods: [] };
   try { methods = await api('/api/pay-methods'); } catch (e) { /* fall through */ }
-  // Telebirr and CBE only. The operator sets the account numbers in the owner
-  // panel; this list decides which of those rails the app will actually offer.
   const list = methods.methods || [];
   const enabled = (Array.isArray(list) ? list : []).filter(
     m => m.account && ['telebirr', 'cbe'].includes(String(m.id).toLowerCase()));
@@ -2080,10 +1972,20 @@ async function openDeposit() {
       <button class="btn sec" onclick="closeSheet()">Close</button>`);
     return;
   }
+  const minDep = (S.config && S.config.min_deposit_etb) || '10';
+  const maxDep = (S.config && S.config.max_deposit_etb) || '100000';
+  const bonusPct = Number((S.config && S.config.first_deposit_bonus_pct) || 0);
+  const bonusCap = (S.config && S.config.bonus_cap_etb) || '500';
+  const firstBonusNote = S.me.first_deposit_bonus_available && bonusPct > 0
+    ? `<div class="card small" style="background:#fff8e1;border-color:#ffd775">
+         <b>🎁 First-deposit bonus active:</b> +${bonusPct}% extra (up to ${fmt(bonusCap)} ETB) credited on approval.
+       </div>`
+    : '';
   openSheet(`
     <h3>➕ Deposit</h3>
-    <div class="card tiny muted">Send the money to one of these accounts, then enter the
-      transaction ID from your SMS below. The operator approves it and your balance updates.</div>
+    <div class="card tiny muted">Send ${esc(minDep)}–${fmt(maxDep)} ETB to one of these accounts, then enter the
+      transaction ID from your SMS and attach the screenshot.</div>
+    ${firstBonusNote}
     ${enabled.map(m => `
       <div class="card">
         <div class="row"><b>${m.id === 'telebirr' ? '📱' : '🏦'} ${esc(m.label || m.id)}</b></div>
@@ -2101,8 +2003,8 @@ async function openDeposit() {
       <select id="d-method">
         ${enabled.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join('')}
       </select>` : `<input type="hidden" id="d-method" value="${esc(enabled[0].id)}">`}
-    <label>Amount (ETB)</label>
-    <input id="d-amount" type="number" inputmode="decimal" min="10" placeholder="100">
+    <label>Amount (ETB) — min ${esc(minDep)}</label>
+    <input id="d-amount" type="number" inputmode="decimal" min="${esc(minDep)}" max="${esc(maxDep)}" placeholder="100">
     <label>Transaction ID (from the SMS)</label>
     <input id="d-txid" placeholder="e.g. FT2612ABCD" autocapitalize="characters">
     <label>Payment screenshot <span style="color:var(--red)">*</span></label>
@@ -2118,9 +2020,6 @@ async function openDeposit() {
   `);
 }
 
-/* The chosen screenshot, held here until submit. Kept out of the DOM's value
-   because a file input cannot be read back, and a preview reassures the player
-   that the right photo was picked before his money is on the line. */
 let dProofFile = null;
 
 function dProofPicked(file) {
@@ -2151,7 +2050,7 @@ async function submitDeposit() {
     fd.append('amount_etb', amount);
     fd.append('txid', txid);
     fd.append('proof', dProofFile);
-    const r = await api('/api/deposits', { method: 'POST', body: fd });
+    await api('/api/deposits', { method: 'POST', body: fd });
     dProofFile = null;
     closeSheet();
     toast('Deposit submitted — waiting for approval', 2);
@@ -2174,16 +2073,17 @@ function fallbackCopy(txt, done) {
 }
 
 function openWithdraw() {
-  if (!S.me) return needLogin();          // never render a sheet on a null session
+  if (!S.me) return needLogin();
   const me = S.me;
+  const minWd = (S.config && S.config.min_withdrawal_etb) || '50';
   openSheet(`
     <h3>🏦 Withdraw</h3>
     <div class="card row"><span class="muted small">Withdrawable</span>
       <b class="gold" style="margin-left:auto">${fmt(me.withdrawable_etb || 0)} ETB</b></div>
-    <div class="card tiny muted">The operator pays you manually after approving. Make sure
-      the account details are exactly right.</div>
+    <div class="card tiny muted">Minimum withdrawal is ${esc(minWd)} ETB. Your requested amount is
+      held from your balance while the operator processes your transfer (and refunded if rejected or cancelled).</div>
     <label>Amount (ETB)</label>
-    <input id="w-amount" type="number" inputmode="decimal" placeholder="100">
+    <input id="w-amount" type="number" inputmode="decimal" min="${esc(minWd)}" placeholder="100">
     <label>Paid to</label>
     <select id="w-method">
       <option value="telebirr">📱 Telebirr</option>
@@ -2215,19 +2115,54 @@ async function submitWithdraw() {
     fd.append('holder', holder);
     await api('/api/withdrawals', { method: 'POST', body: fd });
     closeSheet();
-    toast('Withdrawal requested — the operator will pay you', 2);
+    toast('Withdrawal requested & balance held — waiting for payout', 2);
     await refreshMe();
   } catch (e) { toast(e.message, 1); btn.disabled = false; }
+}
+
+async function cancelWithdrawal(id) {
+  try {
+    await api(`/api/withdrawals/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+    toast('Withdrawal cancelled & refunded', 2);
+    await refreshMe();
+    openLedger();
+  } catch (e) { toast(e.message, 1); }
 }
 
 async function openLedger() {
   if (!S.me) return needLogin();
   openSheet(`<h3>📜 History</h3><div class="empty">Loading…</div>`);
   try {
-    const r = await api('/api/me/ledger');
+    const [r, deps, wds] = await Promise.all([
+      api('/api/me/ledger'),
+      api('/api/deposits').catch(() => ({ deposits: [] })),
+      api('/api/withdrawals').catch(() => ({ withdrawals: [] })),
+    ]);
     const rows = r.entries || [];
+    const reqs = [
+      ...(deps.deposits || []).map(d => ({ ...d, kind: 'Deposit' })),
+      ...(wds.withdrawals || []).map(w => ({ ...w, kind: 'Withdrawal' })),
+    ].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+
     openSheet(`
       <h3>📜 History</h3>
+      ${reqs.length ? `<div class="tiny muted" style="margin:0 0 6px">DEPOSITS &amp; WITHDRAWALS</div>` +
+        reqs.slice(0, 20).map(item => `
+          <div class="card small">
+            <div class="row">
+              <div class="grow">
+                <b>${esc(item.kind)}</b> · ${esc((item.method || '').toUpperCase())} · ETB ${fmt(item.amount_etb)}
+                <div class="tiny muted">${item.txid ? 'TxID: ' + esc(item.txid) + ' · ' : ''}${item.account ? 'To: ' + esc(item.account) + ' · ' : ''}${item.at ? new Date(item.at).toLocaleString('en-GB') : ''}</div>
+                ${item.note ? `<div class="tiny muted">Note: ${esc(item.note)}</div>` : ''}
+              </div>
+              <span class="pill ${item.status === 'approved' || item.status === 'paid' ? 'win' : item.status === 'rejected' ? 'lose' : 'open'}">
+                ${esc((item.status || '').toUpperCase())}
+              </span>
+            </div>
+            ${item.kind === 'Withdrawal' && item.status === 'pending' ? `
+              <button class="btn sec sm" style="margin-top:8px" onclick="cancelWithdrawal('${esc(item.id)}')">✕ Cancel &amp; refund</button>` : ''}
+          </div>`).join('') : ''}
+      <div class="tiny muted" style="margin:10px 0 6px">BALANCE LEDGER</div>
       ${rows.length ? rows.map(e => `
         <div class="card row small">
           <div class="grow">
@@ -2294,21 +2229,25 @@ async function showPaytables() {
   try {
     if (!S.paytables) S.paytables = await api('/api/games/paytables');
     const pt = S.paytables;
-    const keno = pt.keno || {};
-    openSheet(`
-      <h3>📊 Payouts &amp; odds</h3>
-      ${keno.tables ? `
-        <div class="card">
-          <b class="gold">🔢 Keno</b>
-          <div class="tiny muted">${keno.house_edge_pct || ''}% house edge · ${keno.rtp_pct || ''}% return to player</div>
+    const kenoCards = [['keno', 'Keno 80'], ['mini_keno', 'Mini Keno']]
+      .map(([key, title]) => {
+        const game = pt[key];
+        if (!game || !game.tables) return '';
+        return `<div class="card">
+          <b class="gold">🔢 ${title}</b>
+          <div class="tiny muted">${game.pool_size} numbers · ${game.draw_count} drawn · ${game.house_edge_pct}% house edge · ${game.rtp_pct}% RTP</div>
           <div class="divider"></div>
-          ${Object.entries(keno.tables).map(([picks, t]) => `
+          ${Object.entries(game.tables).map(([picks, t]) => `
             <div class="small" style="margin-bottom:6px">
               <b>${picks} picks</b>
               <span class="muted"> — ${Object.entries(t.multipliers).map(([h, m]) =>
                 `${h} hits ×${Number(m).toFixed(2)}`).join(', ')}</span>
             </div>`).join('')}
-        </div>` : ''}
+        </div>`;
+      }).join('');
+    openSheet(`
+      <h3>📊 Payouts &amp; odds</h3>
+      ${kenoCards}
       ${pt.crash ? `<div class="card">
         <b class="gold">🚀 Crash</b>
         <div class="tiny muted">${pt.crash.house_edge_pct}% house edge · ${pt.crash.rtp_pct}% RTP.
@@ -2334,7 +2273,11 @@ async function showConfig() {
     openSheet(`
       <h3>⚙️ Bonuses &amp; rules</h3>
       <div class="card">
-        <div class="row small"><span class="muted">First deposit bonus</span>
+        <div class="row small"><span class="muted">Deposit limits</span>
+          <b style="margin-left:auto">${esc(c.min_deposit_etb || '10')} – ${fmt(c.max_deposit_etb || 100000)} ETB</b></div>
+        <div class="row small" style="margin-top:5px"><span class="muted">Minimum withdrawal</span>
+          <b style="margin-left:auto">${esc(c.min_withdrawal_etb || '50')} ETB</b></div>
+        <div class="row small" style="margin-top:5px"><span class="muted">First deposit bonus</span>
           <b style="margin-left:auto">${c.first_deposit_bonus_pct}%</b></div>
         <div class="row small" style="margin-top:5px"><span class="muted">Bonus cap</span>
           <b style="margin-left:auto">${fmt(c.bonus_cap_etb)} ETB</b></div>
@@ -2363,7 +2306,6 @@ async function showConfig() {
 function render() {
   $('brandBox').innerHTML = BRAND_HTML;
   renderTopRight();
-  // An agent has no player profile, so the bets view becomes the agent desk.
   if (S.scope === 'agent' && S.view === 'bets') { renderAgent(); return; }
   ({ home: renderHome, sports: renderSports, games: renderGames, bets: renderBets, more: renderMore })[S.view]();
 }
@@ -2379,15 +2321,11 @@ async function loadPublic(attempt) {
     S.paytables = pt;
     S.config = cfg;
     S.races = (rc && rc.races) || null;
-    // The owner's minimum bet, so every stake box in the app agrees with the
-    // server instead of guessing.
     const ms = Number(cfg && cfg.min_stake_etb);
     S.minStake = Number.isFinite(ms) && ms >= 1 ? ms : 2;
     S.pubError = null;
     return true;
   } catch (e) {
-    // Do not hide this: without the paytable the keno screen cannot show
-    // what it pays, and a player must never see a blank prize table.
     S.pubError = e.message || 'Could not load payouts';
     if (attempt < 1) {
       await new Promise(r => setTimeout(r, 1200));
@@ -2402,9 +2340,6 @@ async function loadWins() {
     const r = await api('/api/games/recent-wins?limit=10');
     S.wins = r.wins || [];
   } catch (e) { S.wins = []; }
-  // The ticker is only in the markup when there is a win to report, so the home
-  // view has to be re-drawn after the first load - otherwise a win arriving
-  // after paint never appears.
   if (S.view === 'home' && S.wins.length) renderHome();
   else renderTicker();
 }
@@ -2413,12 +2348,9 @@ function renderTicker() {
   clearInterval(S.tickerT);
   const box = document.getElementById('ticker');
   if (!box) return;
-  // No wins yet? Show nothing. Announcing "be the first to win" tells a new
-  // player that nobody plays here, which is worse than saying nothing. The
-  // ticker appears by itself the moment there is a real win to report.
   if (!S.wins.length) {
     const t = document.getElementById('tickerTxt');
-    if (t) t.innerHTML = '';          // no stale text left behind when hidden
+    if (t) t.innerHTML = '';
     box.style.display = 'none';
     return;
   }
@@ -2455,7 +2387,7 @@ async function loadEvents() {
 async function boot() {
   render();
   await loadPublic();
-  if (S.scope === 'agent') { S.view = 'bets'; go('bets'); return; }   // straight to the desk
+  if (S.scope === 'agent') { S.view = 'bets'; go('bets'); return; }
   await refreshMe();
   render();
   await loadEvents();
@@ -2466,12 +2398,10 @@ async function boot() {
 boot();
 </script>
 <script>
-/* Register the service worker so Chrome offers "Install app". Wrapped so an
-   old browser, or the in-app preview, simply carries on without it. */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a658f6d83b7f8cf6',t:'MTc5NjUzNTcxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a658f6d83b7f8cf6',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
+   
