@@ -10,7 +10,6 @@
   --bg:#eafaf0; --card:#ffffff; --card2:#f0faf4; --line:#c8e8d6;
   --gold:#ffbe0b; --gold-dk:#e8a600; --cash:#06c167;
   --text:#0c1f16; --muted:#5b7a68; --red:#d92d3f;
-  --nav-h:0px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
@@ -43,13 +42,14 @@ input,select{width:100%;padding:12px;border-radius:11px;background:#fff;
 input:focus,select:focus{outline:none;border-color:var(--cash);
   box-shadow:0 0 0 3px rgba(6,193,103,.15)}
 .btn{display:block;width:100%;padding:14px;border-radius:12px;font-weight:900;
-  background:var(--gold);color:#231a00;font-size:15.5px;
+  background:var(--gold);color:#231a00;font-size:15.5px;margin-top:10px;
   box-shadow:0 2px 8px rgba(255,190,11,.28)}
 .btn:active{background:var(--gold-dk)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
 .btn.sec{background:#fff;color:var(--text);border:1.5px solid var(--line);box-shadow:none}
 .btn.go{background:var(--cash);color:#fff;box-shadow:0 2px 8px rgba(6,193,103,.3)}
 .btn.no{background:var(--red);color:#fff;box-shadow:none}
-.btn.sm{padding:9px 14px;font-size:13px;width:auto;display:inline-block;border-radius:10px}
+.btn.sm{padding:9px 14px;font-size:13px;width:auto;display:inline-block;border-radius:10px;margin-top:0}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1;min-width:0}
 .muted{color:var(--muted)}
@@ -66,7 +66,7 @@ input:focus,select:focus{outline:none;border-color:var(--cash);
 .tabs{display:flex;gap:5px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;
   -webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1 1 0;min-width:0;padding:9px 4px;border-radius:20px;background:#fff;
+.tabs button{flex:1 0 auto;padding:9px 10px;border-radius:20px;background:#fff;
   border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:900;
   white-space:nowrap;letter-spacing:-.2px}
 .tabs button.on{background:var(--cash);color:#fff;border-color:var(--cash)}
@@ -93,25 +93,21 @@ input:focus,select:focus{outline:none;border-color:var(--cash);
 <div class="toast" id="toast"></div>
 
 <script>
-/* ===========================================================================
-   MenBet Operator console.
-   One page, four jobs: approve deposits, pay withdrawals, set payment accounts,
-   see the numbers. Deliberately plain — it is in daily use, not a product.
-   =========================================================================== */
 const API = 'https://menbet-api2.onrender.com';
 const PIN_KEY = 'rb_owner_pin';
 let PIN = sessionStorage.getItem(PIN_KEY) || '';
-let SCOPE = sessionStorage.getItem('rb_scope') || '';   // 'owner' or 'staff'
+let SCOPE = sessionStorage.getItem('rb_scope') || '';
 const isOwner = () => SCOPE !== 'staff';
-const can = k => SCOPE === 'owner' || ['queue','numbers'].includes(k);
 let TAB = 'deposits';
-let DATA = { deposits: [], withdrawals: [], settings: {}, overview: null };
+let WD_STATUS = 'pending';
+let DATA = { deposits: [], float_payments: [], withdrawals: [], agents: [], settings: {}, overview: null };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n || 0).toLocaleString('en-US',
   {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtAt = iso => iso ? new Date(iso).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
 
 let tt = null;
 function toast(m, k){
@@ -123,8 +119,6 @@ function toast(m, k){
 async function api(path, opts){
   opts = opts || {};
   const headers = Object.assign({}, opts.headers || {});
-  // The same box accepts either PIN. A staff PIN travels on its own header, so
-  // the server decides what it may touch — the page can never grant itself more.
   if (PIN) headers[isOwner() ? 'X-Owner-Pin' : 'X-Staff-Pin'] = PIN;
   if (opts.json !== undefined){ headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); }
   let res;
@@ -142,7 +136,6 @@ async function api(path, opts){
 
 function lock(){ PIN=''; SCOPE=''; sessionStorage.removeItem(PIN_KEY); sessionStorage.removeItem('rb_scope'); render(); }
 
-/* ---------------------------------------------------------------- login --- */
 function render(){
   $('lockBtn').style.display = PIN ? 'block' : 'none';
   if (!PIN) return renderLogin();
@@ -153,13 +146,13 @@ function renderLogin(){
   $('app').innerHTML = `
     <div class="card" style="margin-top:20px">
       <h2 style="margin-top:0">Operator sign-in</h2>
-      <p class="small muted">Enter the owner PIN. It is sent to your own server on each
-        request and never stored on the page.</p>
-      <label>Owner PIN</label>
+      <p class="small muted">Enter the owner or staff PIN. It is sent to your own server on each
+        request and never stored permanently.</p>
+      <label>PIN</label>
       <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••">
       <button class="btn go" id="go" onclick="signIn()">Unlock</button>
       <div class="tiny muted" style="margin-top:10px">
-        This is the <b>OWNER_PIN</b> you set in Render's environment, not a player PIN.
+        Uses <b>OWNER_PIN</b> (or <b>STAFF_PIN</b> for queue-only access).
       </div>
     </div>`;
   $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
@@ -171,22 +164,18 @@ async function signIn(){
   PIN = v;
   $('go').disabled = true;
   try {
-    // Try it as the owner PIN first, then as a staff PIN. Whichever the server
-    // accepts decides what this session may see — not the page.
     let who = null;
-    try { who = await api('/api/admin/whoami'); }
-    catch(e){
-      SCOPE = '';
-      const saved = PIN; PIN = v;
-      const r2 = await fetch(API + '/api/admin/whoami', { headers: { 'X-Staff-Pin': v } });
-      if (!r2.ok) throw new Error('Wrong PIN');
-      who = await r2.json();
-      PIN = saved;
+    try {
+      SCOPE = 'owner';
+      who = await api('/api/admin/whoami');
+    } catch(e){
+      SCOPE = 'staff';
+      who = await api('/api/admin/whoami');
     }
     SCOPE = who.scope || 'owner';
     sessionStorage.setItem(PIN_KEY, PIN);
     sessionStorage.setItem('rb_scope', SCOPE);
-    TAB = can('credit') ? 'deposits' : 'deposits';
+    TAB = 'deposits';
     toast(SCOPE === 'owner' ? 'Unlocked as owner' : 'Unlocked — queue only', 2);
     render();
   } catch(e){
@@ -196,18 +185,29 @@ async function signIn(){
   }
 }
 
+/* --------------------------------------------------------------- proof --- */
+async function loadProof(url, boxId){
+  const box = $(boxId);
+  if (!box || !url) return;
+  box.innerHTML = '<div class="tiny muted" style="margin-top:8px">Loading receipt…</div>';
+  try {
+    const res = await fetch(API + url, {
+      headers: { [isOwner() ? 'X-Owner-Pin' : 'X-Staff-Pin']: PIN }
+    });
+    if (!res.ok) throw new Error('Could not load receipt (' + res.status + ')');
+    const blob = await res.blob();
+    const src = URL.createObjectURL(blob);
+    box.innerHTML = `<img src="${src}" alt="Payment receipt"
+      style="width:100%;max-height:320px;object-fit:contain;border-radius:10px;border:1px solid var(--line);margin-top:8px;background:#0001">`;
+  } catch(e){
+    box.innerHTML = `<div class="tiny red" style="margin-top:8px">${esc(e.message)}</div>`;
+  }
+}
+
 /* --------------------------------------------------------------- matches --- */
-/* Typing a Sunday card one form at a time is 40 taps. Copying prices off another
-   bookmaker's app and pasting the block is one. The parser lives on the server,
-   so a bad line is reported with its number instead of disappearing. */
 let EV = { busy:false };
 
 function eventsView(rows){
-  const fmtWhen = iso => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
-  };
   return `
     <div class="card">
       <h3 style="margin:0 0 6px">Paste a card</h3>
@@ -238,10 +238,10 @@ Liverpool | Everton | 1.55 | 4.20 | 6.00" style="width:100%;font-family:ui-monos
     <div class="card">
       <h3 style="margin:0 0 8px">On the board <span class="pill">${rows.length}</span></h3>
       ${rows.length ? rows.map(e => `
-        <div class="row" style="display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        <div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
           <div style="flex:1;min-width:0">
             <div style="font-weight:800">${esc(e.home)} <span class="muted">v</span> ${esc(e.away)}</div>
-            <div class="tiny muted">${esc(e.league||'')} · ${fmtWhen(e.start_at)}</div>
+            <div class="tiny muted">${esc(e.league||'')} · ${fmtAt(e.start_at)}</div>
             <div class="tiny" style="font-weight:800">
               ${e.odds && e.odds.home ? Number(e.odds.home).toFixed(2) : '—'}
               · ${e.odds && e.odds.draw ? Number(e.odds.draw).toFixed(2) : '—'}
@@ -256,15 +256,9 @@ Liverpool | Everton | 1.55 | 4.20 | 6.00" style="width:100%;font-family:ui-monos
         : '<p class="small muted" style="margin:6px 0 0">Nothing on the board yet.</p>'}
     </div>
 
-    ${feedCard()}
-
-    <div class="card tiny muted">
-      Manual pasting and the feed write to the same table, so you can mix them:
-      a feed league for football, your own prices for anything else.
-    </div>`;
+    ${feedCard()}`;
 }
 
-/* The feed card. The key is write-only: it goes up, it never comes back. */
 function feedCard(){
   const st = DATA.feed || {};
   const age = st.cache_age_minutes;
@@ -292,10 +286,6 @@ function feedCard(){
       </div>
       <button class="btn sec" onclick="saveFeed()">Save</button>
       <button class="btn" id="feed-sync" onclick="syncFeed()">Sync now</button>
-      <p class="tiny muted" style="margin:8px 0 0">
-        ${st.feed_events || 0} matches on the board came from the feed.
-        Six hours of cache ≈ 16 fetches a day ≈ 480 a month on a free plan.
-      </p>
     </div>`;
 }
 
@@ -306,16 +296,13 @@ async function saveFeed(){
     odds_source_margin_pct: ($('feed-margin').value || '8').trim(),
     odds_cache_minutes: ($('feed-cache').value || '360').trim(),
   };
-  if (key) body.odds_api_key = key;        // empty box means "keep the saved key"
-  // The settings endpoint takes a JSON *string* in a form field, not a JSON
-  // body — posted as a body it saves nothing and still answers ok:true, which
-  // is exactly the kind of silent failure an operator would never spot.
+  if (key) body.odds_api_key = key;
   const fd = new FormData();
   fd.append('payload', JSON.stringify(body));
   try {
     const r = await api('/api/admin/settings', { method:'POST', body: fd });
     if (!r || !r.saved) throw new Error('Nothing was saved — check the values');
-    toast('Saved', 0);
+    toast('Saved', 2);
     if ($('feed-key')) $('feed-key').value = '';
     TAB = 'events'; renderConsole();
   } catch(e){ toast(e.message, 1); }
@@ -327,7 +314,7 @@ async function syncFeed(){
     const r = await api('/api/admin/odds/sync', { method:'POST', json: {} });
     const bits = [`${r.created} added`, `${r.updated} updated`];
     if (r.requests_remaining != null) bits.push(`${r.requests_remaining} left`);
-    toast(bits.join(' · '), 0);
+    toast(bits.join(' · '), 2);
     if (r.errors && r.errors.length) setTimeout(() => alert('Problems:\n\n' + r.errors.join('\n')), 400);
     TAB = 'events'; renderConsole();
   } catch(e){
@@ -351,8 +338,8 @@ async function pasteCard(){
     if (r.created) bits.push(`${r.created} added`);
     if (r.updated) bits.push(`${r.updated} updated`);
     if (r.problems && r.problems.length) bits.push(`${r.problems.length} line(s) refused`);
-    toast(bits.join(' · ') || 'Nothing changed', r.problems && r.problems.length ? 1 : 0);
-    EV = { busy:false };                       // clear the box on success
+    toast(bits.join(' · ') || 'Nothing changed', r.problems && r.problems.length ? 1 : 2);
+    EV = { busy:false };
     TAB = 'events'; renderConsole();
     if (r.problems && r.problems.length) {
       setTimeout(() => alert('Refused lines:\n\n' + r.problems.join('\n')), 400);
@@ -370,17 +357,22 @@ async function settleMatch(id){
   if (!['home','draw','away'].includes(r)) return toast('Type home, draw or away', 1);
   try {
     await api(`/api/admin/sports/events/${id}/settle`, { method:'POST', json:{ result: r } });
-    toast('Settled — winning tickets paid', 0);
+    toast('Settled — winning tickets paid', 2);
     TAB='events'; renderConsole();
   } catch(e){ toast(e.message, 1); }
 }
 
 /* -------------------------------------------------------------- console --- */
 function renderConsole(){
-  const all = [['deposits','💰 Deposits',true],['withdrawals','🏦 Withdrawals',true],
-               ['events','⚽ Matches',false],
-               ['credit','💵 Credit',false],['accounts','⚙️ Accounts',false],
-               ['numbers','📊 Numbers',true]];
+  const all = [
+    ['deposits','💰 Deposits',true],
+    ['withdrawals','🏦 Withdrawals',true],
+    ['agents','🧑‍💼 Agents',false],
+    ['events','⚽ Matches',false],
+    ['credit','💵 Credit',false],
+    ['accounts','⚙️ Accounts',false],
+    ['numbers','📊 Numbers',true],
+  ];
   const tabs = all.filter(([, , both]) => both || isOwner()).map(([k,l]) => [k,l]);
   $('app').innerHTML = `
     <div class="tabs">
@@ -395,11 +387,20 @@ async function load(){
   try {
     if (TAB === 'deposits'){
       const r = await api('/api/admin/pending');
-      data = r;
+      DATA.deposits = r.deposits || [];
       $('body').innerHTML = depositsView(r);
     } else if (TAB === 'withdrawals'){
-      const r = await api('/api/admin/withdrawals');
+      const r = await api('/api/admin/withdrawals?status=' + encodeURIComponent(WD_STATUS));
+      DATA.withdrawals = r.withdrawals || [];
       $('body').innerHTML = withdrawalsView(r);
+    } else if (TAB === 'agents'){
+      const [p, a] = await Promise.all([
+        api('/api/admin/pending'),
+        api('/api/admin/agents'),
+      ]);
+      DATA.float_payments = p.float_payments || [];
+      DATA.agents = a.agents || [];
+      $('body').innerHTML = agentsView(DATA.float_payments, DATA.agents);
     } else if (TAB === 'events'){
       const [r, f] = await Promise.all([
         api('/api/admin/sports/events'),
@@ -426,8 +427,6 @@ async function load(){
   }
 }
 
-let data = {};
-
 /* ------------------------------------------------------------- deposits --- */
 function depositsView(r){
   const rows = r.deposits || [];
@@ -436,71 +435,210 @@ function depositsView(r){
     <div class="card">
       <div class="row" style="margin-bottom:6px">
         <span class="pill p">WAITING</span>
+        ${d.first_deposit ? '<span class="pill a">1ST DEPOSIT</span>' : ''}
         <b class="gold" style="margin-left:auto;font-size:17px">ETB ${fmt(d.amount_etb)}</b>
       </div>
       <div class="row small"><span class="muted">Player</span>
-        <b style="margin-left:auto">${esc(d.player_phone || d.phone || '')}</b></div>
+        <b style="margin-left:auto">${esc(d.player_name || '')} · ${esc(d.player_phone || '')}</b></div>
       <div class="row small" style="margin-top:4px"><span class="muted">Method</span>
-        <b style="margin-left:auto">${esc(d.method || '')}</b></div>
+        <b style="margin-left:auto">${esc((d.method || '').toUpperCase())}</b></div>
       <div class="row small" style="margin-top:4px"><span class="muted">TxID</span>
         <b style="margin-left:auto;font-family:monospace">${esc(d.txid || '')}</b></div>
+      ${d.at ? `<div class="row small" style="margin-top:4px"><span class="muted">Submitted</span>
+        <b style="margin-left:auto">${esc(fmtAt(d.at))}</b></div>` : ''}
       ${Number(d.bonus_etb) > 0 ? `<div class="row small" style="margin-top:4px">
         <span class="muted">Bonus</span><b class="gold" style="margin-left:auto">+${fmt(d.bonus_etb)}</b></div>` : ''}
+      ${d.proof_url ? `
+        <div style="margin-top:10px">
+          <button class="btn sec sm" onclick="loadProof('${esc(d.proof_url)}','proof-${esc(d.id)}')">👁 View receipt</button>
+          <div id="proof-${esc(d.id)}"></div>
+        </div>` : '<div class="tiny red" style="margin-top:8px">No screenshot attached</div>'}
+      <input id="dep-note-${esc(d.id)}" placeholder="Optional note (e.g. reason if rejecting)" style="margin-top:10px">
       <div class="hint" style="margin:10px 0 8px">
-        <b>Check your Telebirr/CBE statement for this TxID before approving.</b>
+        <b>Check your Telebirr/CBE statement and the receipt screenshot before approving.</b>
         Approving credits the player immediately.
       </div>
       <div class="row" style="gap:8px">
-        <button class="btn go" style="flex:1" onclick="decideDeposit('${esc(d.id)}', true)">✓ Approve</button>
-        <button class="btn no" style="flex:1" onclick="decideDeposit('${esc(d.id)}', false)">✕ Reject</button>
+        <button class="btn go" id="dep-yes-${esc(d.id)}" style="flex:1;margin-top:0" onclick="decideDeposit('${esc(d.id)}', true)">✓ Approve</button>
+        <button class="btn no" id="dep-no-${esc(d.id)}" style="flex:1;margin-top:0" onclick="decideDeposit('${esc(d.id)}', false)">✕ Reject</button>
       </div>
     </div>`).join('');
 }
 
 async function decideDeposit(id, approve){
+  const b1 = $('dep-yes-' + id), b2 = $('dep-no-' + id);
+  if (b1) b1.disabled = true;
+  if (b2) b2.disabled = true;
+  const note = ($('dep-note-' + id) ? $('dep-note-' + id).value : '').trim();
   try {
-    const fd = new FormData(); fd.append('approve', approve ? 'true' : 'false');
+    const fd = new FormData();
+    fd.append('approve', approve ? 'true' : 'false');
+    if (note) fd.append('note', note);
     await api(`/api/admin/deposits/${id}/decide`, { method:'POST', body: fd });
     toast(approve ? 'Deposit approved ✓' : 'Deposit rejected', 2);
     load();
-  } catch(e){ toast(e.message, 1); }
+  } catch(e){
+    toast(e.message, 1);
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = false;
+  }
 }
 
 /* ---------------------------------------------------------- withdrawals --- */
 function withdrawalsView(r){
   const rows = r.withdrawals || r.items || [];
-  if (!rows.length) return `<div class="card muted">No withdrawals waiting.</div>`;
-  return rows.map(w => `
+  const bar = `
+    <div class="tabs" style="margin-bottom:10px">
+      ${[['pending','Waiting'],['paid','Paid'],['rejected','Rejected'],['all','All']].map(([k,l]) =>
+        `<button class="${WD_STATUS===k?'on':''}" onclick="WD_STATUS='${k}';load()">${l}</button>`).join('')}
+    </div>`;
+  if (!rows.length) return bar + `<div class="card muted">No withdrawals in this view.</div>`;
+  return bar + rows.map(w => `
     <div class="card">
       <div class="row" style="margin-bottom:6px">
         <span class="pill ${w.status==='pending'?'p':w.status==='paid'?'a':'r'}">${esc(String(w.status||'').toUpperCase())}</span>
         <b class="gold" style="margin-left:auto;font-size:17px">ETB ${fmt(w.amount_etb)}</b>
       </div>
       <div class="row small"><span class="muted">Player</span>
-        <b style="margin-left:auto">${esc(w.player_phone || '')}</b></div>
+        <b style="margin-left:auto">${esc(w.player_name || '')} · ${esc(w.player_phone || '')}</b></div>
       <div class="row small" style="margin-top:4px"><span class="muted">Pay to</span>
-        <b style="margin-left:auto">${esc(w.method||'')} ${esc(w.account||'')}</b></div>
+        <b style="margin-left:auto">${esc((w.method||'').toUpperCase())} · ${esc(w.account||'')}</b></div>
       <div class="row small" style="margin-top:4px"><span class="muted">Holder</span>
         <b style="margin-left:auto">${esc(w.holder||'')}</b></div>
+      ${w.at ? `<div class="row small" style="margin-top:4px"><span class="muted">Requested</span>
+        <b style="margin-left:auto">${esc(fmtAt(w.at))}</b></div>` : ''}
+      ${w.note ? `<div class="row small" style="margin-top:4px"><span class="muted">Note</span>
+        <b style="margin-left:auto">${esc(w.note)}</b></div>` : ''}
       ${w.status === 'pending' ? `
+        <input id="wd-note-${esc(w.id)}" placeholder="Optional note (e.g. bank reference or rejection reason)" style="margin-top:10px">
         <div class="hint" style="margin:10px 0 8px">
-          <b>Send the money first.</b> Only tap Approve after the transfer is done —
-          approving debits the player's balance.
+          <b>Send the money first.</b> The player's balance is already held —
+          approving marks it paid; rejecting refunds the balance back to the player.
         </div>
         <div class="row" style="gap:8px">
-          <button class="btn go" style="flex:1" onclick="decideWithdrawal('${esc(w.id)}', true)">✓ I paid it</button>
-          <button class="btn no" style="flex:1" onclick="decideWithdrawal('${esc(w.id)}', false)">✕ Reject</button>
+          <button class="btn go" id="wd-yes-${esc(w.id)}" style="flex:1;margin-top:0" onclick="decideWithdrawal('${esc(w.id)}', true)">✓ I paid it</button>
+          <button class="btn no" id="wd-no-${esc(w.id)}" style="flex:1;margin-top:0" onclick="decideWithdrawal('${esc(w.id)}', false)">✕ Reject</button>
         </div>` : ''}
     </div>`).join('');
 }
 
 async function decideWithdrawal(id, approve){
+  const b1 = $('wd-yes-' + id), b2 = $('wd-no-' + id);
+  if (b1) b1.disabled = true;
+  if (b2) b2.disabled = true;
+  const note = ($('wd-note-' + id) ? $('wd-note-' + id).value : '').trim();
   try {
-    const fd = new FormData(); fd.append('approve', approve ? 'true' : 'false');
+    const fd = new FormData();
+    fd.append('approve', approve ? 'true' : 'false');
+    if (note) fd.append('note', note);
     await api(`/api/admin/withdrawals/${id}/decide`, { method:'POST', body: fd });
-    toast(approve ? 'Marked as paid ✓' : 'Withdrawal rejected', 2);
+    toast(approve ? 'Marked as paid ✓' : 'Withdrawal rejected & refunded', 2);
     load();
-  } catch(e){ toast(e.message, 1); }
+  } catch(e){
+    toast(e.message, 1);
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = false;
+  }
+}
+
+/* ----------------------------------------------------- agents & float --- */
+function agentsView(floats, agents){
+  return `
+    <div class="card">
+      <h3>🏦 Pending agent float top-ups <span class="pill">${floats.length}</span></h3>
+      ${floats.length ? floats.map(f => `
+        <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div class="row">
+            <span class="pill p">${esc(f.agent_code)}</span>
+            <b class="gold" style="margin-left:auto">ETB ${fmt(f.amount_etb)}</b>
+          </div>
+          <div class="row small" style="margin-top:4px"><span class="muted">Agent</span>
+            <b style="margin-left:auto">${esc(f.agent_name || '')}${f.agent_phone ? ' · ' + esc(f.agent_phone) : ''}</b></div>
+          <div class="row small" style="margin-top:4px"><span class="muted">Method / TxID</span>
+            <b style="margin-left:auto">${esc((f.method || '').toUpperCase())} · <span style="font-family:monospace">${esc(f.txid || '')}</span></b></div>
+          ${f.proof_url ? `
+            <div style="margin-top:8px">
+              <button class="btn sec sm" onclick="loadProof('${esc(f.proof_url)}','fproof-${esc(f.id)}')">👁 View receipt</button>
+              <div id="fproof-${esc(f.id)}"></div>
+            </div>` : ''}
+          <div class="row" style="gap:8px;margin-top:10px">
+            <button class="btn go" id="fl-yes-${esc(f.id)}" style="flex:1;margin-top:0" onclick="decideFloat('${esc(f.id)}', true)">✓ Approve float</button>
+            <button class="btn no" id="fl-no-${esc(f.id)}" style="flex:1;margin-top:0" onclick="decideFloat('${esc(f.id)}', false)">✕ Reject</button>
+          </div>
+        </div>`).join('')
+      : '<p class="small muted" style="margin:0">No pending float payments.</p>'}
+    </div>
+
+    <div class="card">
+      <h3>➕ Create agent</h3>
+      <label>Agent code (e.g. AG-1002)</label>
+      <input id="ag-code" placeholder="AG-1002" autocapitalize="characters">
+      <label>Agent name</label>
+      <input id="ag-name" placeholder="Bole Shop">
+      <div class="row" style="gap:8px">
+        <div class="grow"><label>Phone</label><input id="ag-phone" inputmode="numeric" placeholder="09XXXXXXXX"></div>
+        <div class="grow"><label>Area</label><input id="ag-area" placeholder="Bole"></div>
+      </div>
+      <div class="row" style="gap:8px">
+        <div class="grow"><label>4-digit PIN</label><input id="ag-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234"></div>
+        <div class="grow"><label>Commission %</label><input id="ag-comm" inputmode="numeric" value="5"></div>
+        <div class="grow"><label>Opening float</label><input id="ag-float" inputmode="decimal" value="0"></div>
+      </div>
+      <button class="btn go" id="ag-create" onclick="createAgent()">Create agent</button>
+    </div>
+
+    <div class="card">
+      <h3>🧑‍💼 Agents <span class="pill">${agents.length}</span></h3>
+      ${agents.length ? agents.map(a => `
+        <div class="row small" style="padding:7px 0;border-bottom:1px solid var(--line)">
+          <div class="grow">
+            <b>${esc(a.code)} · ${esc(a.name)}</b>
+            <div class="tiny muted">${esc(a.phone || '—')} · ${esc(a.area || '—')} · ${a.commission_pct}% comm</div>
+          </div>
+          <b class="green">ETB ${fmt(a.float_etb)}</b>
+        </div>`).join('')
+      : '<p class="small muted" style="margin:0">No agents created yet.</p>'}
+    </div>`;
+}
+
+async function decideFloat(id, approve){
+  const b1 = $('fl-yes-' + id), b2 = $('fl-no-' + id);
+  if (b1) b1.disabled = true;
+  if (b2) b2.disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append('approve', approve ? 'true' : 'false');
+    await api(`/api/admin/float-payments/${id}/decide`, { method:'POST', body: fd });
+    toast(approve ? 'Agent float credited ✓' : 'Float payment rejected', 2);
+    load();
+  } catch(e){
+    toast(e.message, 1);
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = false;
+  }
+}
+
+async function createAgent(){
+  const code = ($('ag-code').value || '').trim().toUpperCase();
+  const name = ($('ag-name').value || '').trim();
+  const pin = ($('ag-pin').value || '').trim();
+  if (!/^AG-\d{1,6}$/.test(code)) return toast('Agent code must look like AG-1002', 1);
+  if (!name) return toast('Enter the agent name', 1);
+  if (!/^\d{4}$/.test(pin)) return toast('PIN must be 4 digits', 1);
+  const btn = $('ag-create'); btn.disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append('code', code);
+    fd.append('name', name);
+    fd.append('phone', ($('ag-phone').value || '').trim());
+    fd.append('area', ($('ag-area').value || '').trim());
+    fd.append('pin', pin);
+    fd.append('commission_pct', ($('ag-comm').value || '5').trim());
+    fd.append('opening_float_etb', ($('ag-float').value || '0').trim());
+    await api('/api/admin/agents', { method:'POST', body: fd });
+    toast('Agent created ✓', 2);
+    load();
+  } catch(e){ toast(e.message, 1); btn.disabled = false; }
 }
 
 /* --------------------------------------------------------------- credit --- */
@@ -519,10 +657,6 @@ function creditView(){
       <label>Reason (the player will see this)</label>
       <input id="cr-reason" placeholder="Cash received at shop">
       <button class="btn go" id="cr-go" onclick="doAdjust()">Apply</button>
-    </div>
-    <div class="card tiny muted">
-      Taking money out is refused if it would put the player below zero — a typo
-      should never quietly destroy a balance.
     </div>`;
 }
 
@@ -572,18 +706,23 @@ function accountsView(s){
     <button class="btn go" id="saveBtn" onclick="saveAccounts()">Save both accounts</button>
 
     <div class="card" style="margin-top:14px">
+      <h3>💳 Deposit &amp; withdrawal limits</h3>
+      <div class="row" style="gap:8px">
+        <div class="grow"><label>Min deposit (ETB)</label>
+          <input id="min_deposit_etb" value="${val('min_deposit_etb')}" inputmode="decimal" placeholder="10"></div>
+        <div class="grow"><label>Max deposit (ETB)</label>
+          <input id="max_deposit_etb" value="${val('max_deposit_etb')}" inputmode="decimal" placeholder="100000"></div>
+      </div>
+      <label>Min withdrawal (ETB)</label>
+      <input id="min_withdrawal_etb" value="${val('min_withdrawal_etb')}" inputmode="decimal" placeholder="50">
+      <button class="btn sec" onclick="savePayLimits()">Save payment limits</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
       <h3>🎫 Minimum bet</h3>
-      <p class="tiny muted" style="margin:0 0 10px">
-        The smallest stake allowed anywhere in the app — keno, crash, spin, crates
-        and every sports bet. 2 ETB is the Ethiopian market convention; 1 ETB is
-        the lowest it can go, because half a birr cannot be paid out.
-      </p>
       <label>Minimum bet (ETB)</label>
       <input id="min_stake_etb" value="${val('min_stake_etb')}" inputmode="decimal" placeholder="2">
       <button class="btn sec" onclick="saveMinBet()">Save minimum bet</button>
-      <div class="tiny muted" style="margin-top:8px">
-        Players see the new floor the next time they open a game. Nothing else changes.
-      </div>
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -613,6 +752,21 @@ async function saveAccounts(){
     load();
   } catch(e){ toast(e.message, 1); }
   finally { btn.disabled = false; }
+}
+
+async function savePayLimits(){
+  const payload = {};
+  for (const k of ['min_deposit_etb','max_deposit_etb','min_withdrawal_etb']){
+    const el = $(k);
+    if (el && el.value.trim() !== '') payload[k] = el.value.trim();
+  }
+  if (!Object.keys(payload).length) return toast('Enter at least one limit', 1);
+  try {
+    const fd = new FormData(); fd.append('payload', JSON.stringify(payload));
+    await api('/api/admin/settings', { method:'POST', body: fd });
+    toast('Payment limits saved ✓', 2);
+    load();
+  } catch(e){ toast(e.message, 1); }
 }
 
 async function saveMinBet(){
@@ -647,7 +801,8 @@ function numbersView(o){
     ['Money owed to players', 'ETB ' + fmt(o.player_liability_etb)],
     ['Agent float held', 'ETB ' + fmt(o.agent_float_etb)],
     ['Deposits waiting', o.pending_deposits + ' · ETB ' + fmt(o.pending_deposits_etb)],
-    ['Withdrawals waiting', (o.pending_withdrawals ?? '—')],
+    ['Withdrawals waiting', (o.pending_withdrawals ?? '—') + (o.pending_withdrawals_etb != null ? ' · ETB ' + fmt(o.pending_withdrawals_etb) : '')],
+    ['Float payments waiting', (o.pending_float_payments ?? 0) + ' · ETB ' + fmt(o.pending_float_etb)],
     ['Bonus paid so far', 'ETB ' + fmt(o.bonus_paid_total_etb)],
     ['Bonus still locked', 'ETB ' + fmt(o.bonus_locked_etb)],
     ['House edge', o.house_edge_pct + '%'],
@@ -670,6 +825,5 @@ function numbersView(o){
 
 render();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6556bbb99cc7893',t:'MTc5NjQ5ODU1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6556bbb99cc7893',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
